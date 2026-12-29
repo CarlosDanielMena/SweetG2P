@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SweetG2P · Linguist-Guided G2P Development</title>
+  <link rel="icon" href="/static/sweetg2p-icon.png">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/help-center.css">
+</head>
+<body>
+  <div id="application">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand"><img src="/static/sweetg2p-logo.png" alt="SweetG2P"></div>
+        <nav class="menu-bar" aria-label="Application menu">
+        <details class="app-menu"><summary>File</summary><div class="menu-dropdown">
+          <button data-menu-action="new">New Project…</button><button data-menu-action="open">Open Project…</button><button data-menu-action="import-files" title="Import Project.cfg or a shareable project configuration ZIP">Import Project Configuration…</button>
+          <button data-menu-action="close-project" title="Close the current project without closing SweetG2P">Close Project</button><hr>
+          <button data-menu-action="save">Save File <span>Ctrl+S</span></button><button data-menu-action="save-as">Save Project As…</button>
+          <button data-menu-action="rename-project">Rename Project…</button><button data-menu-action="rename">Rename selected file…</button><hr>
+          <button data-menu-action="download" title="Download the portable project/ inputs, without generated results">Export Project Configuration (.zip)</button><button data-menu-action="download-full" title="Download the complete .sgp workspace including configuration, results, reports, logs and EM history">Download Full Project (.zip)</button><button id="exportMenuButton" data-menu-action="export" title="Download the standalone rules-based G2P transcriber">Export G2P Transcriber (.zip)</button>
+        </div></details>
+        <details class="app-menu"><summary>Edit</summary><div class="menu-dropdown">
+          <button data-menu-action="undo">Undo <span>Ctrl+Z</span></button><button data-menu-action="redo">Redo <span>Ctrl+Y</span></button>
+          <button data-menu-action="select-all">Select All <span>Ctrl+A</span></button>
+        </div></details>
+        <details class="app-menu"><summary>Search</summary><div class="menu-dropdown">
+          <button data-menu-action="find">Find… <span>Ctrl+F</span></button>
+          <button data-menu-action="replace">Find and Replace… <span>Ctrl+H</span></button>
+          <button data-menu-action="go-line">Go to Line… <span>Ctrl+I</span></button>
+        </div></details>
+        <details class="app-menu"><summary>Tools</summary><div class="menu-dropdown">
+          <button id="openSortLines" type="button" title="Sort the selected lines, or the complete GOLD corpus">Sort Lines…</button><button id="openCaseOrganizer" type="button" title="Arrange GOLD TSV examples without changing any project file">G2P Case Organizer…</button><hr>
+          <button id="openPhonemeReplace" type="button" title="Preview and replace a whole phoneme symbol consistently across linguistic project source files">Replace Phoneme Across Project…</button><hr>
+          <button data-menu-action="corpus-partitioning" id="openPartitioning" type="button">Corpus Partitioning…</button>
+          <button data-menu-action="generalization-assessment" id="openGeneralization" type="button" hidden>Generalization Assessment…</button><hr>
+          <button id="openEMAssistant" type="button" title="Compare experimental EM models using internal GOLD validation">EM Configuration Assistant…</button><hr>
+          <button id="openRuleDiscovery" type="button" title="Discover and test Rulipop rule candidates from saved GOLD, without changing files">Rule Discovery Assistant…</button><button id="openRuleRefinement" type="button" title="Test replacements of existing Rulipop rules and optionally apply a verified selection">Rule Refinement Assistant…</button><button id="openMaintenance" type="button" title="Simplify the rule set or resolve conflicts on saved GOLD">Rule Set Maintenance Assistant…</button><hr>
+          <button id="openLexicalAssistant" type="button" title="Review and verify candidates for lexical exceptions on saved GOLD">Lexical Exception Assistant…</button>
+        </div></details>
+        <details class="app-menu"><summary>View</summary><div class="menu-dropdown"><button data-menu-action="evaluation-history">Evaluation History…</button><button data-menu-action="diagnostics">Diagnostics…</button><hr><button data-menu-action="reset-layout">Reset panel widths</button></div></details>
+        <details class="app-menu"><summary>Help</summary><div class="menu-dropdown"><button id="openHelpCenter" type="button" data-menu-action="help-center">SweetG2P Help Center…</button><hr><button data-menu-action="standalone-guide">Standalone G2P command guide…</button><hr><button data-menu-action="about">About SweetG2P…</button></div></details>
+        </nav>
+        <span class="beta" aria-label="Version">LOCAL · 0.1.0rc1</span>
+      </div>
+      <div class="project-head"><strong id="projectName">Opening project…</strong>
+        <div id="globalRuleProgress" class="global-rule-progress" data-status="empty" role="group" aria-label="Global rule evaluation progress">
+          <div class="global-rule-stats">
+            <div class="global-rule-metric" title="Exact-match accuracy against GOLD">
+              <span class="global-rule-label">Accuracy <b id="globalRuleAccuracy">—</b></span>
+              <span id="globalRuleAccuracyCount" class="global-rule-count">— / — GOLD correct</span>
+            </div>
+            <span id="globalRuleStatus" class="global-rule-state" role="status" aria-live="polite">Not evaluated</span>
+            <div class="global-rule-metric global-rule-metric-coverage" title="Complete pronunciations among all corpus words">
+              <span class="global-rule-label">Coverage <b id="globalRuleCoverage">—</b></span>
+              <span id="globalRuleCoverageCount" class="global-rule-count">— / — complete</span>
+            </div>
+          </div>
+          <div id="globalRuleTrack" class="global-rule-track" role="progressbar" aria-label="Exact-match accuracy against GOLD" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not evaluated">
+            <div id="globalRuleFill" class="global-rule-fill"></div>
+          </div>
+        </div>
+        <span id="projectInfo">Rulipop rule development</span></div>
+      <div class="top-actions" aria-label="Development actions">
+          <span id="saveState" class="save-state">● Ready</span>
+          <button id="validateCorpusButton" class="btn soft header-workflow-button" type="button" title="Validate corpus spelling, GOLD phones, tab-separated records and inventory symbols. No EM training or G2P rules required."><span>Validate Corpus</span></button>
+          <button id="requestButton" class="btn soft header-workflow-button" type="button" title="Analyze corpus inventory and targeted coverage cases to identify examples to collect. Does not train EM."><span>Request Examples</span></button>
+          <button id="emButton" class="btn soft header-workflow-button" type="button" title="Optional: train EM using the GOLD corpus and EM.cfg. No Rulipop rules required."><span>Train EM</span></button>
+          <button id="runButton" class="btn soft header-workflow-button header-evaluate-button" type="button" title="Evaluate Rulipop rules and lexical exceptions against the GOLD corpus (Ctrl+Enter)"><span id="evaluateRulesLabel">Evaluate Rules</span></button>
+          <button id="exportG2PButton" class="btn primary header-export-button" type="button" title="Export the standalone rules-based G2P transcriber (.zip)" aria-label="Export G2P Transcriber"><span class="header-export-icon" aria-hidden="true">⇩</span><span class="header-export-label-long">Export G2P Transcriber</span><span class="header-export-label-short" aria-hidden="true">Export G2P</span></button>
+        </div>
+    </header>
+    <main class="layout" id="panesLayout" aria-label="SweetG2P resizable workspace">
+      <aside class="files-panel pane">
+        <div class="panel-heading"><div><div class="eyebrow">WORKSPACE</div><h2>Project files</h2></div><span class="tiny-tag">Local</span></div>
+        <nav id="fileTree" aria-label="Project files"></nav>
+        <div class="sidebar-foot">
+          <div class="hint-title">About SweetG2P</div>
+          <p>Runs on your computer. Your Rulipop rules and GOLD corpus stay local.</p>
+          <p class="muted">Files saved here are editable. Existing projects can be opened with <code>--project</code>.</p>
+        </div>
+      </aside>
+      <div id="splitterLeft" class="panel-splitter" role="separator" tabindex="0" aria-label="Resize project files and editor panels" aria-orientation="vertical" aria-valuemin="170" aria-valuemax="450" aria-valuenow="236" title="Drag to resize panels · Double-click to reset"><button type="button" id="toggleLeftPane" class="pane-collapse-btn" title="Hide project files" aria-label="Hide project files" aria-expanded="true">‹</button></div>
+      <section class="editor-panel pane">
+        <div class="panel-heading editor-heading"><div class="editor-identity"><div class="eyebrow">EDITOR</div><h2 id="activeFileName">G2P_Rules.rlp</h2><span id="lineCounter" class="muted">— lines</span></div><div class="editor-tools"><div id="editorZoomControls" class="editor-zoom" role="group" aria-label="Editor font size" title="Change the source editor font size (per project)"><button id="editorZoomOut" class="editor-zoom-button" type="button" title="Decrease editor font size" aria-label="Decrease editor font size">A−</button><button id="editorZoomReset" class="editor-zoom-value" type="button" title="Reset editor font size to 100%" aria-label="Reset editor font size to 100%">100%</button><button id="editorZoomIn" class="editor-zoom-button" type="button" title="Increase editor font size" aria-label="Increase editor font size">A+</button></div><button id="emAssistantEditorShortcut" class="mini-btn em-assistant-editor-shortcut" type="button" hidden title="Analyze GOLD and review suggested EM settings">✦ EM Assistant…</button><span id="dirtyTag" class="tiny-tag saved">Saved</span><button id="saveButton" class="btn ghost editor-save" title="Save the current file (Ctrl+S)" type="button">Save File</button></div></div>
+        <div id="assistantAnalysisLock" class="assistant-analysis-notice" hidden><span id="assistantAnalysisLockText" role="status"></span> <button id="assistantRecoveryCancel" type="button" class="mini-btn" hidden>Cancel analysis</button></div>
+        <div id="editorView" class="editor-surface">
+          <div class="editor-top"><span id="syntaxLabel">Rulipop rule language</span><span class="shortcut">Ctrl+S · Save &nbsp; / &nbsp; Ctrl+Enter · Evaluate Rules</span></div>
+          <div id="findBar" class="editor-find" role="search" aria-label="Find text in open file" hidden>
+            <label for="findQuery">Find</label>
+            <input id="findQuery" type="text" autocomplete="off" spellcheck="false" placeholder="Text or \n / \t" aria-label="Find text or escaped newline/tab">
+            <span id="findCount" role="status" aria-live="polite">0 matches</span>
+            <button id="findPrevious" type="button" title="Previous (Shift+Enter)" aria-label="Previous match">↑</button>
+            <button id="findNext" type="button" title="Next (Enter)" aria-label="Next match">↓</button>
+            <button id="findClose" type="button" title="Close Find (Esc)" aria-label="Close Find">×</button>
+            <div id="findReplaceControls" class="search-replace-controls" hidden>
+              <label for="replaceWith">Replace with</label><input id="replaceWith" type="text" autocomplete="off" spellcheck="false" aria-label="Replacement text">
+              <label for="replaceMode">Mode</label><select id="replaceMode" aria-label="Search and replace mode"><option value="plain">Plain text (entire file)</option><option value="phonemes">Complete phonemes</option></select>
+              <button id="replaceOne" type="button">Replace</button><button id="replaceAll" type="button">Replace All…</button>
+            </div>
+          </div>
+          <div class="source-edit"><pre id="lineNumbers" class="line-numbers" aria-hidden="true">1</pre><div id="findHighlights" class="find-highlights" aria-hidden="true"></div><div id="goLineHighlight" class="go-line-highlight" aria-hidden="true" hidden></div><div id="goLineBar" class="go-line-box" hidden><label for="goLineInput">Go to line</label><input id="goLineInput" type="text" inputmode="numeric" autocomplete="off" aria-label="Line number"><span id="goLineStatus"></span><button id="goLineClose" type="button" aria-label="Cancel go to line">×</button></div><textarea id="sourceText" class="source-text" spellcheck="false" wrap="off" aria-label="Source code editor"></textarea></div>
+        </div>
+        <div id="configView" class="config-view" hidden><div class="config-intro"><h3>Configuration</h3><p>Change the options below. Hover over <b>ⓘ</b> for explanations. Edit simple and structured settings with the controls below. Hover over ⓘ for an explanation; changes are saved to the .cfg file.</p></div><div id="configFields"></div></div>
+        <section id="characterKeyboard" class="character-keyboard" aria-label="User character keyboard">
+          <button id="characterKeyboardToggle" class="character-keyboard-toggle" type="button" aria-expanded="false" aria-controls="characterKeyboardBody" title="Show user phoneme and grapheme keyboard">
+            <span id="characterKeyboardChevron" aria-hidden="true">▴</span><span>Character keyboard</span>
+          </button>
+          <div id="characterKeyboardBody" class="character-keyboard-body" hidden>
+            <div class="character-keyboard-toolbar" role="group" aria-label="Keyboard inventory">
+              <button id="keyboardPhonemes" class="character-keyboard-tab active" type="button" aria-pressed="true">Phonemes</button>
+              <button id="keyboardGraphemes" class="character-keyboard-tab" type="button" aria-pressed="false">Graphemes</button>
+              <span id="characterKeyboardStatus" class="character-keyboard-note" role="status" aria-live="polite"></span>
+            </div>
+            <div id="characterKeyboardKeys" class="character-keyboard-keys" role="group" aria-label="Available characters"></div>
+          </div>
+        </section>
+        <div class="editor-footer" aria-label="Editor status bar"><div id="editorTextStatus" class="editor-text-status"><span id="editorCursorPosition">Ln 1, Col 1</span><span id="editorSelectedLines">Sel: 0 lines</span></div><span id="editorFormStatus" class="editor-form-status" hidden>Form mode</span><span class="editor-encoding">UTF-8 · INS</span></div>
+      </section>
+      <div id="splitterRight" class="panel-splitter" role="separator" tabindex="0" aria-label="Resize editor and results panels" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="850" aria-valuenow="440" title="Drag to resize panels · Double-click to reset"><button type="button" id="toggleRightPane" class="pane-collapse-btn" title="Hide results" aria-label="Hide results" aria-expanded="true">›</button></div>
+      <section class="results-panel pane">
+        <div class="tabbar" role="tablist" aria-label="Project results">
+          <button data-tab="words" class="tab active" role="tab" aria-selected="true">Corpus Words</button>
+          <button data-tab="requests" class="tab" role="tab" aria-selected="false">Example Requests</button>
+          <button data-tab="mappings" class="tab" role="tab" aria-selected="false">EM Mappings</button>
+          <button data-tab="evaluation" class="tab" role="tab" aria-selected="false">Rule Evaluation</button>
+        </div>
+        <div id="tabToolbar" class="tab-toolbar" aria-label="Tab-specific controls" hidden></div>
+        <div id="evaluationPanel" class="evaluation-panel" role="tabpanel" aria-label="Rule Evaluation" hidden>
+          <div class="evaluation-overview">
+        <div class="panel-heading result-heading evaluation-main-heading">
+          <div class="evaluation-heading-identity">
+            <div class="eyebrow">LIVE EVALUATION</div>
+            <div class="evaluation-title-status"><h2>Results &amp; evidence</h2><span id="runStatus" class="status-indicator">Not evaluated</span><span id="evaluationElapsed" class="evaluation-elapsed" title="Server time for rule evaluation, including reports and metrics. Excludes view storage, the separate evidence refresh and browser rendering." hidden></span></div>
+          </div>
+          <button id="discoverRulesButton" class="mini-btn primary evaluation-discover-button" type="button" title="Discover and evaluate Rulipop rule candidates from saved GOLD; EM training is not required">Discover Rules</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Exact-match accuracy</div><div id="statAccuracy" class="stat-value">—</div><div id="statAccuracySub" class="stat-sub">Against GOLD</div></div>
+          <div class="stat" id="statPERCard" title="Phoneme edit distance / reference phonemes. Complete GOLD pronunciations only; UNCOVERED, CONFLICT and words without GOLD are excluded."><div class="stat-label">Phoneme error rate (PER)</div><div id="statPER" class="stat-value">—</div><div id="statPERSub" class="stat-sub">Complete GOLD only</div></div>
+          <div class="stat"><div class="stat-label">Coverage</div><div id="statCoverage" class="stat-value">—</div><div id="statCoverageSub" class="stat-sub">Complete pronunciations</div></div>
+          <div class="stat mini"><div class="stat-label">UNCOVERED</div><div id="statUncovered" class="stat-value">—</div></div>
+          <div class="stat mini" title="Words blocked by incompatible applicable rules; no complete pronunciation"><div class="stat-label">CONFLICT</div><div id="statConflict" class="stat-value">—</div></div>
+          <div class="stat mini"><div class="stat-label">INCORRECT</div><div id="statIncorrect" class="stat-value">—</div></div>
+        </div>
+        <details class="partial-reach" id="partialReachPanel" title="Longest reachable orthographic prefixes using available rules, averaged by characters. Not pronunciation accuracy.">
+          <summary class="partial-reach-heading"><b>Partial rule reach</b><span id="statPartialReach">—</span></summary>
+          <div class="partial-reach-details">
+            <div class="partial-reach-track"><div id="partialReachFill" class="partial-reach-fill"></div></div>
+            <div class="partial-reach-hint">Reachable spelling prefixes, including incomplete words · not GOLD accuracy</div>
+            <div id="localMatchSummary" class="partial-reach-hint">Potential local matches anywhere: —</div>
+          </div>
+        </details>
+          <div class="evaluation-navigation">
+            <p>Evaluate the current Rulipop rules and lexical exceptions against GOLD. Partial rule reach is not GOLD accuracy.</p>
+          </div>
+          </div>
+          <section class="evaluation-evidence" aria-label="Rulipop rule evidence">
+            <div id="evaluationEvidenceHeader" class="evaluation-evidence-header"><div class="rule-evidence-heading"><h3>Rulipop rule evidence</h3></div><p class="small-print">Inspect which rules are used after Evaluate Rules.</p></div>
+            <div id="ruleEvidenceList" class="rule-evidence-list" tabindex="0" role="region" aria-label="Scrollable Rulipop rule evidence"></div>
+          </section>
+        </div>
+        <section id="emControls" class="em-controls" aria-label="Optional EM training" hidden>
+          <div id="emAssistantInvitation" class="em-assistant-invite" role="region" aria-label="Optional EM configuration guidance" hidden>
+            <div class="em-assistant-invite-text"><strong>New to EM alignment?</strong><p>Compare experimental EM configurations on saved GOLD before training the official model.</p></div>
+            <div class="em-assistant-invite-actions"><button class="mini-btn primary-mini" id="emAssistantInviteOpen" type="button">Open EM Assistant…</button><button class="mini-btn" id="emAssistantInviteDismiss" type="button">Use current settings</button></div>
+          </div>
+          <div class="em-controls-row">
+            <div><strong>EM training</strong><span class="em-optional">Optional · run when the GOLD corpus changes</span></div>
+
+          </div>
+          <div id="emRetrainHint" class="em-retrain-hint" hidden>Corpus or EM settings have changed. Retraining is recommended before using the old mappings.</div>
+          <p id="emTrainingEmpty" class="progress-empty">No EM training has been started in this session.</p>
+        <details id="emTrainingPanel" class="em-training-panel" aria-label="Live EM training progress" hidden>
+          <summary class="em-training-head">
+            <strong id="emTrainingTitle">EM training</strong>
+            <span id="emTrainingCount" class="em-training-count">Preparing…</span>
+          </summary>
+          <div class="em-training-details">
+            <div class="em-training-track" id="emTrainingTrack" role="progressbar" aria-label="EM iterations completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="emTrainingFill" class="em-training-fill"></div>
+            </div>
+            <div id="emTrainingPhase" class="em-training-phase" role="status" aria-live="polite">Preparing training corpus…</div>
+            <div class="em-training-metrics">
+              <span>Sum log Z: <b id="emTrainingLogZ">—</b></span>
+              <span>Max ΔP: <b id="emTrainingDelta">—</b></span>
+            </div>
+            <div class="em-training-note">Actual EM iteration output · sum log Z measures weighted alignment, not GOLD pronunciation accuracy.</div>
+          </div>
+        </details>
+        </section>
+        <section id="diagnosticsDrawer" class="diagnostics-drawer" aria-label="Diagnostics" hidden>
+          <header class="diagnostics-drawer-head"><div><div class="eyebrow">INSPECTION</div><strong>Diagnostics</strong></div><button id="closeDiagnosticsButton" type="button" class="mini-btn" aria-label="Close diagnostics">Close</button></header>
+          <div id="diagnosticsSummary" class="diagnostics-drawer-summary"></div>
+          <div id="diagnosticsContent" class="diagnostics-drawer-content" tabindex="0"></div>
+        </section>
+        <div id="tabContent" class="tab-content" role="tabpanel"><div class="empty">Run an evaluation to inspect the project.</div></div>
+      </section>
+    </main>
+    <div class="bottom-bar"><div><span class="live-dot"></span> SweetG2P · <span id="projectPath">Local project</span></div><span>SweetG2P · <em>A suite that's sweet!</em> 🍬</span></div>
+  </div>
+  <!-- 066BO: transactional, phoneme-aware project-wide rename/merge. -->
+  <dialog id="partitionDialog" class="em-assistant-dialog partition-dialog" aria-labelledby="partitionTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">OPTIONAL EXPERIMENTAL DESIGN</div><h2 id="partitionTitle">Corpus Partitioning</h2></div><button id="partitionClose" class="close-btn" type="button" aria-label="Close corpus partitioning">×</button></header>
+      <div class="em-assistant-scroll" id="partitionBody">
+        <p>Reserve independent evaluation sets. All ordinary tools and assistants continue to use only TRAIN.</p>
+        <div id="partitionExisting" hidden></div>
+        <div id="partitionSetup">
+          <label class="partition-field">Setup method<select id="partitionMethod" aria-describedby="partitionBlockedReason"><option value="split">Partition existing corpus</option><option value="import">Import evaluation partitions</option></select></label>
+          <p id="partitionBlockedReason" class="rra-small" role="status" hidden></p>
+          <div id="partitionSplit">
+            <p class="rra-small">Use before developing rules or training EM. If these words have already influenced your system, split results are not independent.</p>
+            <div class="partition-fields">
+              <label class="partition-field">TRAIN (%)<input id="partitionTrain" type="number" min="1" max="98" step="1" value="80"></label>
+              <label class="partition-field">DEVELOPMENT (%)<input id="partitionDev" type="number" min="1" max="98" step="1" value="10"></label>
+              <label class="partition-field">TEST (%)<output id="partitionTest">10</output></label>
+            </div>
+            <label class="partition-field">Random seed<input id="partitionSeed" type="number" min="0" max="2147483647" step="1" value="42"></label>
+            <p class="rra-small">The original corpus is backed up. Only the TRAIN subset remains in the normal corpus editor.</p>
+          </div>
+          <div id="partitionImport" hidden>
+            <p class="rra-small">Keep the saved TRAIN unchanged. Choose independent GOLD files that have not been used to develop this system. Contents are not displayed.</p>
+            <label class="partition-field">DEVELOPMENT file<input id="partitionDevFile" type="file" accept=".cps,.txt,.tsv"></label>
+            <label class="partition-field">TEST file<input id="partitionTestFile" type="file" accept=".cps,.txt,.tsv"></label>
+          </div>
+          <div id="partitionPreviewResult" aria-live="polite"></div>
+          <label id="partitionConfirmLabel" class="partition-check" hidden><input id="partitionConfirm" type="checkbox"> I understand that the reserved sets will be frozen and must not be used as TRAIN.</label>
+        </div>
+      </div>
+      <footer class="em-assistant-footer"><span id="partitionStatus" role="status" aria-live="polite"></span><div class="em-assistant-buttons"><button id="partitionPreview" type="button" class="btn soft">Preview partitions</button><button id="partitionCreate" type="button" class="btn primary" disabled>Create partitions…</button></div></footer>
+    </section>
+  </dialog>
+  <dialog id="generalizationDialog" class="em-assistant-dialog partition-dialog generalization-dialog" aria-labelledby="generalizationTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">INDEPENDENT G2P EVALUATION</div><h2 id="generalizationTitle">Generalization Assessment</h2></div><button id="generalizationClose" class="close-btn" type="button" aria-label="Close generalization assessment">×</button></header>
+      <div class="em-assistant-scroll" id="generalizationBody" role="region" aria-label="Reserved evaluation results"></div>
+      <footer class="em-assistant-footer"><span id="generalizationStatus" role="status" aria-live="polite"></span><div class="em-assistant-buttons"><button id="generalizationDev" class="btn soft" type="button">Evaluate DEVELOPMENT</button><button id="generalizationTest" class="btn ghost" type="button">Evaluate TEST…</button></div></footer>
+    </section>
+  </dialog>
+
+  <dialog id="phonemeReplaceDialog" class="em-assistant-dialog phoneme-replace-dialog" aria-labelledby="phonemeReplaceTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">TOOLS · PROJECT-WIDE PHONEME EDITING</div><h2 id="phonemeReplaceTitle">Replace Phoneme Across Project</h2></div><button id="phonemeReplaceClose" type="button" class="close-btn" aria-label="Close phoneme replacement assistant">×</button></header>
+      <div class="em-assistant-scroll phoneme-replace-content">
+        <p>Replace a <strong>complete phoneme token</strong> consistently in your project's linguistic source files. Orthographic strings, Rulipop contexts, comments, research notes and saved EM training results are never edited.</p>
+        <div class="phoneme-replace-inputs">
+          <label>Current phoneme<input id="phonemeReplaceFrom" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="e.g. ɚ"></label>
+          <label>New phoneme<input id="phonemeReplaceTo" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="e.g. ə˞"></label>
+        </div>
+        <p class="em-assistant-disclaimer">If the new symbol already exists in Phonemes.phn, the assistant attempts a safe merge. Only one phoneme token may replace one phoneme token. Existing EM mappings are preserved but may need retraining.</p>
+        <div id="phonemeReplaceReport" class="phoneme-replace-report" role="region" aria-label="Proposed project changes"><p class="em-assistant-disclaimer">Choose the two symbols and select Preview changes. No source files will be modified before confirmation.</p></div>
+      </div>
+      <footer class="em-assistant-footer"><span id="phonemeReplaceStatus" role="status" aria-live="polite">No changes made.</span><div class="em-assistant-buttons"><button id="phonemeReplacePreview" type="button" class="btn soft">Preview changes</button><button id="phonemeReplaceApply" type="button" class="btn primary" disabled>Review &amp; Apply…</button></div></footer>
+    </section>
+  </dialog>
+  <dialog id="ruleDiscoveryDialog" class="em-assistant-dialog rule-discovery-dialog assistant-floating refinement-floating" aria-modal="false" aria-labelledby="ruleDiscoveryTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">LINGUIST-GUIDED RULE DISCOVERY</div><h2 id="ruleDiscoveryTitle">Rule Discovery Assistant</h2></div><button id="ruleDiscoveryClose" type="button" class="close-btn" aria-label="Close Rule Discovery Assistant">×</button></header>
+      <div class="discovery-settings rra-simple-settings" id="ruleDiscoverySettings">
+        <div class="discovery-controls"><label for="discoveryMode">Strategy<select id="discoveryMode"><option value="safe" selected>Safe Discovery</option><option value="exploratory">Exploratory Discovery</option></select></label></div>
+        <p id="discoveryStrategyNote" class="discovery-selection-note">Discover new rules and verify their cumulative impact on saved GOLD, without measured adverse changes.</p>
+        <details id="discoveryAdvanced" class="rra-advanced"><summary>Advanced configuration</summary>
+          <div class="discovery-controls">
+            <label>Maximum candidates tested per pass<select id="discoveryMaxCandidates"><option>130</option><option>250</option><option>500</option><option value="1000" selected>1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="50000">50,000</option><option value="all">All generated hypotheses</option></select></label>
+            <label id="discoverySafeBudget">Maximum accepted rules<select id="discoveryMaxSteps"><option>1</option><option>5</option><option>10</option><option>20</option><option>25</option><option selected>50</option><option>100</option><option>200</option><option>500</option><option value="unlimited">Until no safe rule is found</option></select></label>
+            <label id="discoveryRiskBudget" hidden>Maximum adversely affected GOLD entries<select id="discoveryMaxRisk"><option>1</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select></label>
+            <label>Max. grapheme length<select id="discoveryMaxGrapheme"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+            <label>Max. phoneme length<select id="discoveryMaxPhoneme"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+            <label>Max. context length per side<select id="discoveryMaxContext" title="Maximum number of spelling characters on each side when generating contextual hypotheses. Longer contexts may overfit GOLD; prefer shorter contexts and check generalization on DEVELOPMENT."><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          </div>
+          <label class="discovery-singleton"><input type="checkbox" id="discoverySingletons"> Include single-word contextual hypotheses</label>
+          <p id="discoveryAdvancedNote" class="discovery-selection-note">Numeric budgets apply to extended, phoneme and pair passes; Standard uses up to 130 candidates. All generated hypotheses also removes the Standard testing limit. Pairs count as two rules and are never split. Until no safe rule is found removes only the accepted-rule limit; configured search limits still apply and analysis may take much longer. Single-word contexts may overfit GOLD.</p>
+        </details>
+      </div>
+      <div class="em-assistant-scroll" id="ruleDiscoveryBody" role="region" aria-label="Measured discovery proposals"></div>
+      <footer class="em-assistant-footer rra-simple-footer rda-safe-footer"><span id="ruleDiscoveryStatus" role="status" aria-live="polite">Ready to analyze saved GOLD.</span><div class="em-assistant-buttons"><button id="ruleDiscoveryClearResults" class="btn ghost" type="button" disabled>Clear results</button><button id="ruleDiscoveryCancel" class="btn ghost" type="button" hidden>Cancel analysis</button><button id="ruleDiscoveryAnalyze" class="btn soft" type="button">Analyze rules</button><button id="ruleDiscoveryCopy" class="btn primary" type="button" hidden disabled>Copy verified rules</button></div></footer>
+    </section>
+  </dialog>
+  <dialog id="ruleRefinementDialog" class="em-assistant-dialog rule-discovery-dialog assistant-floating refinement-floating" aria-modal="false" aria-labelledby="ruleRefinementTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">LINGUIST-GUIDED RULE REFINEMENT</div><h2 id="ruleRefinementTitle">Rule Refinement Assistant</h2></div><button id="ruleRefinementClose" class="close-btn" type="button" aria-label="Close Rule Refinement Assistant">×</button></header>
+      <div class="discovery-settings rra-simple-settings">
+        <div class="discovery-controls"><label>Strategy<select id="refinementStrategy"><option value="correction" selected>Transcription Error Reduction</option><option value="generalization">Context Generalization</option></select></label></div>
+        <p id="refinementCorrectionNote" class="discovery-selection-note">Reduce transcription errors by reformulating phonemic outputs or specializing rule contexts.</p>
+        <p id="refinementGeneralizationNote" class="discovery-selection-note" hidden>Broaden rule contexts with new exact GOLD evidence and no measured adverse changes.</p>
+        <details class="rra-advanced"><summary>Advanced configuration</summary><div class="discovery-controls">
+          <label>Maximum candidates tested<select id="refinementLimit"><option>130</option><option selected>500</option><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="50000">50,000</option><option value="all">All generated hypotheses</option></select></label>
+          <label>Maximum accepted replacements<select id="refinementMaxReplacements"><option>50</option><option>100</option><option selected>200</option><option>500</option><option value="1000">1,000</option><option value="2000">2,000</option><option value="all">All compatible replacements</option></select></label>
+          <label id="refinementContextLabel">Max. context length per side<select id="refinementContext" title="Maximum number of spelling characters on each side when specializing a context. Longer contexts may overfit GOLD; prefer shorter contexts and check generalization on DEVELOPMENT."><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        </div><p class="discovery-selection-note">All generated hypotheses evaluates every hypothesis produced by this strategy. The replacement budget counts only cumulatively verified replacements. All compatible replacements reviews the entire ranked eligible list, not every possible combination. Larger searches may take longer and can be cancelled.</p></details>
+      </div>
+      <div class="em-assistant-scroll" id="refinementBody" role="region" aria-label="Verified compatible rule refinements"></div>
+      <footer class="em-assistant-footer rra-simple-footer"><span id="refinementStatus" role="status" aria-live="polite">Ready to analyze saved GOLD.</span><div class="em-assistant-buttons"><button id="refinementClear" class="btn ghost" type="button">Clear results</button><button id="refinementCancel" class="btn ghost" type="button" hidden>Cancel analysis</button><button id="refinementAnalyze" class="btn soft" type="button">Analyze rules</button><button id="refinementBlockCopy" class="btn primary" type="button" hidden disabled>Copy complete revised Rulipop</button></div></footer>
+    </section>
+  </dialog>
+  <dialog id="maintenanceDialog" class="em-assistant-dialog rule-discovery-dialog assistant-floating refinement-floating" aria-modal="false" aria-labelledby="maintenanceTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">LINGUIST-GUIDED RULE SET MAINTENANCE</div><h2 id="maintenanceTitle">Rule Set Maintenance Assistant</h2></div><button id="maintenanceClose" class="close-btn" type="button" aria-label="Close Rule Set Maintenance Assistant">×</button></header>
+      <div class="discovery-settings rra-simple-settings">
+        <div class="discovery-controls"><label>Strategy<select id="maintenanceStrategy"><option value="simplify">Rule Set Simplification</option><option value="conflict">Conflict Resolution</option></select></label></div>
+        <p class="discovery-selection-note" id="maintenanceNote"></p>
+        <details class="rra-advanced"><summary>Advanced configuration</summary><div class="discovery-controls">
+          <label id="maintenanceCyclesLabel">Maximum simplification cycles<select title="Until stable repeats the simplification cycle until no further neutral reduction is found." id="maintenanceCycles"><option>1</option><option>5</option><option selected>10</option><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option><option value="all">Until stable</option></select></label>
+          <label id="maintenanceBudgetLabel">Maximum candidates tested<select title="Total across resolution passes. All generated hypotheses removes the testing cap, not the hypothesis generation limits or risk restrictions." id="maintenanceBudget"><option>130</option><option selected>500</option><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="50000">50,000</option><option value="all">All generated hypotheses</option></select></label>
+          <label id="maintenanceRiskLabel">Maximum adversely affected GOLD entries (exploration)<select id="maintenanceRisk"><option>1</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select></label>
+        </div></details>
+      </div>
+      <div class="em-assistant-scroll" id="maintenanceBody" role="region" aria-label="Rule set maintenance results"></div>
+      <footer class="em-assistant-footer rra-simple-footer"><span id="maintenanceStatus" role="status" aria-live="polite"></span><div class="em-assistant-buttons">
+        <button id="maintenanceClear" class="btn ghost" type="button">Clear results</button>
+        <button id="maintenanceCancel" class="btn ghost" type="button" hidden>Cancel analysis</button>
+        <button id="maintenanceAnalyze" class="btn soft" type="button">Analyze rules</button>
+        <button id="maintenanceCopy" class="btn primary" type="button" hidden disabled>Copy complete Rulipop</button>
+      </div></footer>
+    </section>
+  </dialog>
+  <dialog id="lexicalDialog" class="em-assistant-dialog rule-discovery-dialog assistant-floating refinement-floating" aria-modal="false" aria-labelledby="lexicalTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">LINGUIST-GUIDED LEXICAL EXCEPTIONS</div><h2 id="lexicalTitle">Lexical Exception Assistant</h2></div><button id="lexicalClose" class="close-btn" type="button" aria-label="Close Lexical Exception Assistant">×</button></header>
+      <div class="discovery-settings"><div class="discovery-controls">
+<label>Strategy<select id="leaStrategy"><option value="discovery">Lexical Exception Discovery</option><option value="migration">Lexicalized Rule Detection</option></select></label>
+<label>Show<select id="lexicalFilter"></select></label></div>
+<p class="discovery-selection-note" id="leaHint"></p>
+<details id="leaAdvanced" class="rra-technical"><summary>Advanced configuration</summary><label>Hypotheses per assistant <select id="leaBudget"><option>130</option><option selected>500</option><option>1000</option><option>2000</option></select></label></details>
+<div class="discovery-controls" id="leaActions" hidden><button id="lexicalSelect" class="mini-btn" type="button">Select visible candidates</button><button id="lexicalDeselect" class="mini-btn" type="button">Clear selection</button><span id="lexicalSelectionCount" class="rra-small"></span></div></div>
+      <div class="em-assistant-scroll" id="lexicalBody" role="region" aria-label="Lexical exception candidates"></div>
+      <footer class="em-assistant-footer"><span id="lexicalStatus" role="status" aria-live="polite">Ready to analyze saved GOLD.</span><div class="em-assistant-buttons"><button id="lexicalClear" class="btn ghost" type="button">Clear results</button><button id="lexicalCancel" class="btn ghost" type="button" hidden>Cancel analysis</button><button id="lexicalAnalyze" class="btn soft" type="button">Analyze lexical exceptions</button><button id="lexicalCopy" class="btn primary" type="button" disabled>Copy selected exceptions (0)</button></div></footer>
+    </section>
+  </dialog>
+  <dialog id="emAssistantDialog" class="em-assistant-dialog" aria-labelledby="emAssistantTitle">
+    <section class="em-assistant-shell">
+      <header class="em-assistant-head"><div><div class="eyebrow">LINGUIST-GUIDED EM SETUP</div><h2 id="emAssistantTitle">EM Configuration Assistant</h2></div><button type="button" id="emAssistantClose" class="close-btn" aria-label="Close EM assistant">×</button></header>
+      <div class="emca-config">
+        <p class="rra-small">Compare temporary EM models on an internal GOLD split. Run normally before the first official EM training.</p>
+        <details id="emcaAdvanced" class="rra-technical"><summary>Advanced configuration</summary>
+          <div class="emca-options">
+            <label>Maximum experimental configurations<select id="emcaConfigurations"><option value="0">Auto</option><option>12</option><option>24</option><option>48</option></select></label>
+            <label>Parallel workers<select id="emcaWorkers"><option value="0">Auto</option><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+            <label>Validation proportion<select id="emcaValidation"><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option><option value="40">40%</option></select></label>
+            <label>Maximum EM iterations per model<select id="emcaIterations"><option>5</option><option>15</option><option>30</option><option selected>50</option><option>100</option></select></label>
+            <label>Random seed<input id="emcaSeed" type="number" min="0" max="2147483647" step="1" value="42"></label>
+          </div>
+        </details>
+      </div>
+      <div class="em-assistant-scroll" id="emAssistantBody" role="region" aria-label="EM assistant analysis and review"></div>
+      <footer class="em-assistant-footer"><span id="emAssistantStatusText" role="status" aria-live="polite"></span><div class="em-assistant-buttons">
+        <button id="emAssistantRestore" class="mini-btn" type="button" hidden>Restore previous EM.cfg…</button>
+        <button id="emAssistantClear" class="btn ghost" type="button" disabled>Clear results</button>
+        <button id="emAssistantCancel" class="btn ghost" type="button" hidden>Cancel analysis</button>
+        <button id="emAssistantAnalyze" class="btn soft" type="button">Analyze configurations</button>
+        <button id="emAssistantApply" class="btn primary" type="button" disabled>Apply selected configuration…</button>
+      </div></footer>
+    </section>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="dialogOverlay" class="dialog-overlay hidden"><div class="dialog" role="dialog" aria-modal="true"><div class="dialog-header"><div><div class="eyebrow">LINGUIST REVIEW</div><h2 id="dialogTitle">Proposal</h2></div><button class="close-btn" id="dialogClose" title="Close">×</button></div><p id="dialogMessage"></p><div id="dialogBody"></div><div class="dialog-actions"><button id="dialogCancel" class="btn ghost">Cancel</button><button id="dialogPreview" class="btn soft">Preview impact</button><button id="dialogAccept" class="btn primary" disabled>Accept change</button></div></div></div>
+  <!-- Native Ubuntu file chooser is launched through localhost Python/Zenity.
+       This small form also accepts an editable absolute path as a fallback. -->
+  <div id="projectBrowserOverlay" class="project-browser-overlay" hidden>
+    <section class="project-browser" role="dialog" aria-modal="true" aria-labelledby="projectBrowserTitle">
+      <header class="project-browser-header">
+        <div><div class="eyebrow">LOCAL PROJECT MANAGER</div><h2 id="projectBrowserTitle">Open project</h2></div>
+        <button id="projectBrowserClose" type="button" class="project-browser-x" aria-label="Close project dialog">×</button>
+      </header>
+      <div class="project-picker-fields">
+        <label for="projectBrowserPath" id="projectBrowserPathLabel">SweetG2P .sgp file</label>
+        <div class="project-picker-path">
+          <input id="projectBrowserPath" type="text" autocomplete="off" spellcheck="false" aria-label="Absolute local path" placeholder="/path/to/My_Project/My_Project.sgp">
+          <button id="projectBrowserBrowse" class="btn soft" type="button">Browse…</button>
+        </div>
+        <p id="projectBrowserStatus" class="project-browser-status" aria-live="polite">Choose the .sgp file, or type its complete absolute path.</p>
+        <div id="projectBrowserCreateFields" class="project-browser-fields" hidden>
+          <label>Project name <input id="projectBrowserProjectName" type="text" autocomplete="off" spellcheck="false" placeholder="My_G2P_Project" maxlength="120"></label>
+          <label id="projectBrowserLanguageLabel">Language <input id="projectBrowserLanguage" type="text" autocomplete="off" maxlength="120"></label>
+          <p>The folder and .sgp file will use this name. Adding .sgp yourself is optional; existing folders are never overwritten.</p>
+        </div>
+      </div>
+      <footer class="project-browser-actions">
+        <button id="projectBrowserCancel" class="btn ghost" type="button">Cancel</button>
+        <button id="projectBrowserConfirm" class="btn primary" type="button">Open project</button>
+      </footer>
+    </section>
+  </div>
+  <!-- 057C: guided advanced GOLD coverage without exposing Python config literals. -->
+  <dialog id="advancedCoverageDialog" class="advanced-coverage-dialog" aria-labelledby="advancedCoverageTitle">
+    <form id="advancedCoverageForm" class="advanced-coverage-form" novalidate>
+      <header class="advanced-coverage-heading">
+        <div><div class="eyebrow">GUIDED COLLECTION GOAL</div><h2 id="advancedCoverageTitle">Advanced example request</h2>
+        <p>Describe words to collect. SweetG2P checks existing GOLD; it never creates pronunciations.</p></div>
+        <button id="advancedCoverageClose" type="button" class="advanced-coverage-close" aria-label="Close advanced request">×</button>
+      </header>
+      <div class="advanced-coverage-body">
+        <fieldset><legend><span>1</span> Required spelling</legend>
+          <div class="advanced-coverage-grid">
+            <label>Spelling sequence <input class="field" name="graphemes" type="search" maxlength="80" placeholder="e.g. x, zz, ch" autocomplete="off" spellcheck="false" required></label>
+            <label>Position in the word <select class="field" name="grapheme_position"><option value="ANYWHERE">Anywhere</option><option value="INITIAL">At the beginning</option><option value="MEDIAL">In the middle</option><option value="FINAL">At the end</option></select></label>
+          </div>
+          <p>Find GOLD words containing this exact spelling sequence.</p>
+        </fieldset>
+        <fieldset><legend><span>2</span> Pronunciation (optional)</legend>
+          <div class="advanced-coverage-grid">
+            <label>Phoneme sequence <input class="field" name="phonemes" type="text" maxlength="120" placeholder="Any pronunciation (or e.g. ʃ)" autocomplete="off" spellcheck="false"></label>
+            <label>Position in pronunciation <select class="field" name="phoneme_position"><option value="ANYWHERE">Anywhere</option><option value="INITIAL">At the beginning</option><option value="MEDIAL">In the middle</option><option value="FINAL">At the end</option></select></label>
+          </div>
+          <p>Leave empty for no phoneme restriction. For several phonemes, separate tokens with spaces, as in Phonemes.phn. Both conditions must occur in the same GOLD word; this does <strong>not</strong> prove a grapheme-to-phoneme alignment.</p>
+        </fieldset>
+        <fieldset><legend><span>3</span> Collection goal</legend>
+          <div class="advanced-coverage-grid">
+            <label>Goal name <input class="field" name="name" type="text" maxlength="100" placeholder="e.g. Initial x pronounced ʃ" required></label>
+            <label>Minimum distinct GOLD words <input class="field" name="min_words" type="number" min="1" max="10000" step="1" value="3" required></label>
+          </div>
+          <label>Collection note (optional) <textarea class="field" name="request" rows="2" maxlength="500" placeholder="Describe what you would like a linguist to collect."></textarea></label>
+          <details class="advanced-hints"><summary>Illustrative word ideas (optional)</summary>
+            <label>One word per line <textarea class="field" name="examples" rows="3" placeholder="Words to look for (not counted as GOLD)"></textarea></label>
+            <p>Ideas are notes only. They do not enter the GOLD corpus or count toward coverage.</p>
+          </details>
+        </fieldset>
+        <div id="advancedCoverageResult" class="advanced-coverage-result" role="status" aria-live="polite">Choose your conditions, then select Check GOLD coverage.</div>
+      </div>
+      <footer class="advanced-coverage-actions">
+        <button type="button" class="btn ghost" id="advancedCoverageCancel">Cancel</button>
+        <button type="submit" class="btn soft" id="advancedCoverageCheck">Check GOLD coverage</button>
+        <button type="button" class="btn primary" id="advancedCoverageTrack" disabled>Track this goal</button>
+      </footer>
+    </form>
+  </dialog>
+  <!-- 066T: generated Markdown snapshot for the linguist (read-only, copyable). -->
+  <dialog id="collectionBriefDialog" class="collection-brief-dialog" aria-labelledby="collectionBriefTitle">
+    <header class="collection-brief-dialog-head">
+      <div><div class="eyebrow">GOLD EXAMPLE COLLECTION</div>
+        <h2 id="collectionBriefTitle">Collection_Brief.md</h2>
+        <p>Generated snapshot from the current GOLD corpus and tracked collection goals.</p></div>
+      <button id="collectionBriefClose" class="close-btn" type="button" aria-label="Close collection brief">×</button>
+    </header>
+    <div class="collection-brief-view-switch" role="group" aria-label="Collection brief display mode">
+      <button id="collectionBriefViewPreview" type="button" class="mini-btn active" aria-pressed="true">Preview</button>
+      <button id="collectionBriefViewSource" type="button" class="mini-btn" aria-pressed="false">Markdown source</button>
+    </div>
+    <article id="collectionBriefPreview" class="collection-brief-preview" tabindex="0" role="document"
+      aria-label="Formatted collection brief. Select text or press Control A to select this report."></article>
+    <textarea id="collectionBriefText" readonly spellcheck="false" hidden
+      aria-label="Read-only Markdown source. Select text and press Control A or Control C to copy."></textarea>
+    <footer class="collection-brief-dialog-actions">
+      <span id="collectionBriefCopyStatus" role="status" aria-live="polite"></span>
+      <button id="collectionBriefSelect" class="btn soft" type="button">Select all</button>
+      <button id="collectionBriefCopy" class="btn soft" type="button">Copy text</button>
+      <button id="collectionBriefCopyMarkdown" class="btn soft" type="button">Copy Markdown</button>
+      <button id="collectionBriefDownload" class="btn soft" type="button" title="Save a standalone copy of Collection_Brief.md">Download .md</button>
+      <button id="collectionBriefDone" class="btn primary" type="button">Close</button>
+    </footer>
+  </dialog>
+  <!-- 066DV: local, read-only help. No project inputs or assistant jobs. -->
+  <dialog id="helpCenterDialog" class="sg-help-dialog" aria-labelledby="helpCenterTitle">
+    <header class="sg-help-header">
+      <h2 id="helpCenterTitle">SweetG2P Help Center</h2>
+      <button id="helpCenterClose" class="close-btn" type="button" aria-label="Close Help Center">×</button>
+    </header>
+    <div class="sg-help-layout">
+      <aside class="sg-help-sidebar">
+        <label for="helpCenterSearch">Search help</label>
+        <input type="search" id="helpCenterSearch" placeholder="e.g. coverage, PER, EM" autocomplete="off" spellcheck="false">
+        <nav id="helpCenterNav" aria-label="Help topics">
+          <button type="button" data-help-topic="choosing" aria-current="page">Choosing the Right Assistant</button>
+          <button type="button" data-help-topic="workflow">Recommended Workflow</button>
+          <button type="button" data-help-topic="metrics">Understanding Evaluation Metrics</button>
+          <button type="button" data-help-topic="generalization">Generalization Assessment</button>
+          <button type="button" data-help-topic="overfitting">Avoiding Overfitting</button>
+          <button type="button" data-help-topic="parameters">Advanced Configuration</button>
+          <button type="button" data-help-topic="em">EM Configuration and Retraining</button>
+        </nav>
+      </aside>
+      <div id="helpCenterContent" class="sg-help-content">
+        <section data-help-article="choosing" data-keywords="assistant RDA RRA RSMA LEA EMCA discovery refinement maintenance exceptions safe exploratory merging conflict coverage error" >
+          <h3 tabindex="-1">Choosing the Right Assistant</h3>
+          <p class="sg-help-intro">SweetG2P is designed to assist linguistic reasoning, not to replace it. Its assistants provide computational evidence to support the development, refinement, and evaluation of explicit grapheme-to-phoneme rules.</p>
+          <div class="sg-help-advisor">
+            <label for="helpCenterGoal">What would you like to achieve?</label>
+            <select id="helpCenterGoal">
+              <option value="discover">Discover rules or increase coverage</option>
+              <option value="stalled">Find new opportunities when safe discovery stalls</option>
+              <option value="errors">Reduce incorrect transcriptions or phoneme errors</option>
+              <option value="broaden">Make existing rules less context-specific</option>
+              <option value="conflicts">Resolve rule conflicts</option>
+              <option value="simplify">Simplify a large rule set</option>
+              <option value="exceptions">Identify genuinely irregular words</option>
+              <option value="lexicalized">Detect rules that behave like lexical exceptions</option>
+              <option value="configure">Choose an EM configuration</option>
+              <option value="plateau">No assistant finds useful improvements</option>
+            </select>
+            <div id="helpCenterAdvice" aria-live="polite" aria-atomic="true">
+              <div data-help-goal="discover"><strong>Rule Discovery Assistant → Safe Discovery</strong><p>Look for new mappings with explicit benefit on saved GOLD and no measured adverse changes. Review the verified sequence, then append it, save and Evaluate Rules.</p></div>
+              <div data-help-goal="stalled" hidden><strong>Rule Discovery Assistant → Exploratory Discovery</strong><p>Review one alternative, including its adverse examples and possible safe continuation. If you accept the risk, copy only the selected rule, save, Evaluate Rules and return to Safe Discovery.</p></div>
+              <div data-help-goal="errors" hidden><strong>Rule Refinement Assistant → Transcription Error Reduction</strong><p>Refine existing rules through Output Reformulation and Context Specialization. If a new mapping is needed instead, try RDA → Safe Discovery. Compare CORRECT, INCORRECT, PER and regressions.</p></div>
+              <div data-help-goal="broaden" hidden><strong>Rule Refinement Assistant → Context Generalization</strong><p>Look for shorter, broader contexts supported by new exact GOLD applications. Check the structural benefit even when accuracy and PER do not change.</p></div>
+              <div data-help-goal="conflicts" hidden><strong>Rule Set Maintenance Assistant → Conflict Resolution</strong><p>Resolve conflicts first. A transition to INCORRECT is useful because it yields a complete, unambiguous pronunciation that can then be refined with RRA.</p></div>
+              <div data-help-goal="simplify" hidden><strong>Rule Set Maintenance Assistant → Rule Set Simplification</strong><p>Review unused, redundant and mergeable rules. The verified simplification must preserve each GOLD output and status, not merely the aggregate accuracy.</p></div>
+              <div data-help-goal="exceptions" hidden><strong>Lexical Exception Assistant → Lexical Exception Discovery</strong><p>Inspect the evidence for individual exceptional words after exploring productive rules. Do not treat every INCORRECT entry as a lexical exception.</p></div>
+              <div data-help-goal="lexicalized" hidden><strong>Lexical Exception Assistant → Lexicalized Rule Detection</strong><p>Review fully word-restricted rules. Verify the selection and review both revised files before confirming a migration.</p></div>
+              <div data-help-goal="configure" hidden><strong>EM Configuration Assistant</strong><p>Before the first official Train EM, compare experimental configurations using an internal GOLD split. Review and apply a configuration, then train the official model separately.</p></div>
+              <div data-help-goal="plateau" hidden><strong>Review the evidence before increasing search limits</strong><p>Inspect linguistic patterns, check GOLD and inventories, and consider adding diverse independently collected TRAIN words. Retrain EM if you need current mapping evidence, and check DEVELOPMENT if available. No safe proposal is not proof of a global optimum.</p></div>
+            </div>
+          </div>
+          <p>Open these assistants from <strong>Tools</strong>. The blue Discover Rules button in Rule Evaluation also opens RDA.</p>
+          <h4>Rule Discovery Assistant (RDA)</h4>
+          <p><strong>Safe Discovery</strong> adds rules when there is a measured benefit and no measured adverse GOLD change, checking the cumulative sequence. It can increase CORRECT, improve phoneme accuracy or increase coverage. Append the verified sequence in the proposed order; do not arbitrarily split interacting rules.</p>
+          <p><strong>Exploratory Discovery</strong> presents separate alternatives with bounded adverse effects and investigates a limited safe continuation. An exploratory alternative is not a safe rule. Check which GOLD entries improve or worsen; a possible continuation is evidence of opportunity, not a guarantee. Copy one selected alternative, not a mixture of alternatives, and return to Safe Discovery after saving and evaluating.</p>
+          <h4>Rule Refinement Assistant (RRA)</h4>
+          <p><strong>Transcription Error Reduction</strong> proposes replacements of existing rules by changing outputs, narrowing contexts or combining both. It seeks explicit transcription benefit and a verified compatible block. <strong>Context Generalization</strong> broadens contexts with new exact GOLD evidence and no measured adverse change; the goal may be structural rather than a higher TRAIN score.</p>
+          <p>In Context Generalization, <em>Rules generalized</em>, <em>Context units removed</em> and <em>GOLD words with new exact applications</em> describe the final verified block. A word that was already exact may now be handled by a broader rule. The last count is distinct spellings with new exact applications, not newly correct words. Larger coverage of a rule does not prove better unseen-word accuracy.</p>
+          <p>Review the full revised Rulipop, copy it and <strong>replace the entire rule file</strong>, rather than appending it.</p>
+          <h4>Rule Set Maintenance Assistant (RSMA)</h4>
+          <p><strong>Rule Set Simplification</strong> finds unused or redundant rules and merges compatible rules. Originals are commented rather than deleted; merges may create clusters. Each GOLD output and status must be preserved, even if a candidate change would improve accuracy. An unused rule may still be useful for words outside GOLD, so review it linguistically.</p>
+          <p><strong>Conflict Resolution</strong> seeks safe resolutions first. If necessary, review the bounded exploratory alternatives individually. CONFLICT → INCORRECT is acceptable here: ambiguity has been removed, although the pronunciation still differs from GOLD. It can increase INCORRECT or change the PER denominator without introducing a regression of a previously correct word. Use RRA to refine the remaining errors.</p>
+          <p>Copy the complete proposed Rulipop and replace the entire file, then save and evaluate.</p>
+          <h4>Lexical Exception Assistant (LEA)</h4>
+          <p><strong>Lexical Exception Discovery</strong> distinguishes stronger candidates, possible exceptions, rule-based solutions and cases needing more evidence. Review comparable GOLD examples and attempted rule solutions. A failed bounded search is not proof that a word is irregular. Select and verify candidates, then append only the new TSV lines to the lexical exceptions file.</p>
+          <p><strong>Lexicalized Rule Detection</strong> is conservative: a single observed use is not enough to migrate a rule. It targets eligible rules restricted to one complete spelling. Review the full revised Rulipop and lexical exceptions previews. <em>Apply verified migration</em> is a deliberate exception to the usual copy workflow: it backs up and updates both files after confirmation. GOLD equivalence is checked, not equivalence for all unseen words.</p>
+          <h4>EM Configuration Assistant (EMCA)</h4>
+          <p>Compares temporary EM models on an internal split of GOLD to recommend an alignment configuration; it does not design Rulipop rules. See <button class="sg-help-link" type="button" data-help-link="em">EM Configuration and Retraining</button> for the separate official training step.</p>
+          <div class="sg-help-note"><strong>Before adopting suggestions:</strong> save the inputs, review the reported evidence and changes, preserve any important comments and keep a backup of the rules. An analysis alone does not change the project. Copy or apply only verified, current proposals; after adopting them, save and Evaluate Rules. Never combine separately verified alternatives as if they were a verified joint block.</div>
+        </section>
+        <section data-help-article="workflow" data-keywords="workflow corpus linguist linguistic manually workflow examples validate train EM rule evaluation request examples RDA RRA RSMA LEA Export G2P" hidden>
+          <h3 tabindex="-1">Recommended Workflow</h3>
+          <p class="sg-help-intro">Start with linguistic knowledge and a representative GOLD corpus. The assistants are optional tools within an iterative process, not a mandatory pipeline.</p>
+          <h4>Linguist-guided development</h4>
+          <ol>
+            <li><strong>Prepare the resources.</strong> Define the grapheme and phoneme inventories, conventions and reliable GOLD pronunciations. Use Validate Corpus; Request Examples helps identify contexts or gaps to collect. Optionally establish independent partitions before developing rules.</li>
+            <li><strong>Obtain alignment evidence if useful.</strong> Review EM.cfg or use EMCA, then Train EM. Explore EM Mappings and GOLD evidence; probabilities are clues, not phonological rules.</li>
+            <li><strong>Design Rulipop.</strong> Write productive rules motivated by the language. Use clusters and contexts where linguistically appropriate, and reserve individual lexical exceptions for justified cases.</li>
+            <li><strong>Evaluate Rules.</strong> Inspect coverage, exact accuracy, CONFLICT, UNCOVERED, INCORRECT, PER and the evidence behind errors.</li>
+            <li><strong>Refine and maintain.</strong> Choose an assistant according to the current problem; review proposals, save and evaluate after each adopted block. Revisit the underlying linguistic analysis, not just the metrics.</li>
+            <li><strong>Check generalization.</strong> Use DEVELOPMENT if available; add diverse TRAIN evidence where necessary. Freeze the final system before evaluating TEST, then export the G2P transcriber.</li>
+          </ol>
+          <h4>Assistant-intensive development</h4>
+          <p>When linguistic expertise or initial rules are limited, the following cycle can help build an initial system. It is especially important to check whether the resulting rules capture productive patterns rather than memorize examples.</p>
+          <ol>
+            <li>Prepare and validate GOLD; optionally configure and train EM.</li>
+            <li>Try RDA Safe Discovery to introduce new rules. Repeat if the accepted-rule or candidate budget was reached.</li>
+            <li>Use RRA Transcription Error Reduction to refine existing rules and Context Generalization to broaden well-supported rules.</li>
+            <li>Use RSMA Rule Set Simplification periodically. If conflicts occur, use Conflict Resolution and then refine the resulting errors.</li>
+            <li>If no safe rule is found, review RDA Exploratory Discovery when an acceptable alternative exists. Return to safe search only after evaluating the adopted change.</li>
+            <li>Check DEVELOPMENT at considered milestones. When progress stalls, inspect patterns and collect more diverse TRAIN evidence, rather than relying only on a larger search.</li>
+            <li>Consider LEA for remaining justified exceptions or fully lexicalized rules. Use TEST only after finalizing all decisions.</li>
+          </ol>
+          <p class="sg-help-note">There is no universal order. A new conflict, a missing mapping or a revised linguistic hypothesis can change the next step. High TRAIN accuracy is not the end of the development process.</p>
+          <p><button type="button" class="sg-help-link" data-help-link="choosing">Find the right assistant for your current goal</button>.</p>
+        </section>
+        <section data-help-article="metrics" data-keywords="metrics accuracy exact match PER phoneme error rate coverage partial rule reach correct incorrect uncovered conflict regression paired pp percentage points benefit MAP lexical exceptions status" hidden>
+          <h3 tabindex="-1">Understanding Evaluation Metrics</h3>
+          <p class="sg-help-intro">Evaluate Rules measures the current saved G2P system against GOLD (TRAIN when partitions are enabled). Assistant impact tables compare the baseline and a verified proposed change.</p>
+          <div class="sg-help-table-wrap">
+            <table class="sg-help-table">
+              <thead><tr><th scope="col">Metric or status</th><th scope="col">How to interpret it</th><th scope="col">Useful next step</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Exact-match accuracy / CORRECT</th><td>Exact phoneme sequence matches / all GOLD words. CORRECT is the count, not the percentage.</td><td>RDA Safe Discovery or RRA Transcription Error Reduction.</td></tr>
+                <tr><th scope="row">INCORRECT</th><td>A complete, unambiguous pronunciation differs from GOLD.</td><td>RRA to refine existing rules; RDA to discover new ones; LEA only for justified exceptions.</td></tr>
+                <tr><th scope="row">UNCOVERED</th><td>No complete rule-based pronunciation is available (partial output may exist).</td><td>Inspect missing mappings or contexts; try RDA Safe Discovery.</td></tr>
+                <tr><th scope="row">CONFLICT</th><td>Incompatible rule applications prevent an unambiguous result.</td><td>RSMA Conflict Resolution, then RRA for remaining errors.</td></tr>
+                <tr><th scope="row">Coverage</th><td>Complete pronunciations / all words in the evaluated set. A complete pronunciation may still be incorrect. Partial rule reach is not complete coverage.</td><td>RDA and resolution of blocking conflicts.</td></tr>
+                <tr><th scope="row">PER (phoneme error rate)</th><td>Phoneme insertions, deletions and substitutions (edit distance) / reference phonemes for complete GOLD pronunciations. Lower is generally better on the same evaluated population.</td><td>RRA Transcription Error Reduction or RDA.</td></tr>
+                <tr><th scope="row">MAP rules</th><td>Active MAP rule count, not a measure of accuracy.</td><td>RSMA Rule Set Simplification; RRA Context Generalization may broaden rules without reducing the count.</td></tr>
+                <tr><th scope="row">Regressions</th><td>Previously exact GOLD words that cease to be exact. Other adverse changes can exist even when this is zero.</td><td>Inspect affected entries; avoid unintentional regressions.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>Rulipop rule evidence</h4>
+          <p><strong>Applied</strong> means the rule appears in a recorded trace. Direct applications count those positions. A rule may also prevent conflicts at other positions. <strong>Supporting</strong> is reserved for rules with only indirect contributions. Use <em>Any support (including Applied)</em> to see both groups. The applied-with-support count is a subset of Applied.</p>
+          <p>A supporting application is a recorded position where another rule supplies the same output and removing the supporting rule from that decision would expose at least one conflicting output. Multiple conflicting alternatives at one position count once per supporting rule. The word count counts distinct spellings. See the examples in Rule Evaluation or open a word in Corpus Words for the lines involved.</p>
+          <p><strong>Not applied</strong> means the context occurs but there is neither direct use nor detected local conflict prevention. <em>Context not found</em> and <em>Missing grapheme</em> describe gaps in spelling evidence. <em>Not measured yet</em> requires a current evaluation. FORBID instructions are constraints.</p>
+          <p>These counts describe individual decisions in the saved evaluation. They cannot establish that a rule can be removed from the entire system. RSMA tests proposed changes against GOLD, including interactions between rules. A rule with no direct applications can still be essential.</p>
+          <h4>Reading change columns</h4>
+          <p><strong>pp</strong> means percentage points. For example, accuracy rising from 70% to 73% is +3 pp; PER decreasing from 5% to 4% is −1 pp. A change of 20 in INCORRECT is a count of words, not percentage points.</p>
+          <p>PER excludes UNCOVERED, CONFLICT and words without GOLD, so changes in coverage can change the denominator. If available, <strong>Paired PER</strong> compares only words with complete pronunciations both before and after, giving a common denominator. Read coverage and the phoneme counts alongside PER. A dash means unavailable or not applicable, not zero.</p>
+          <h4>Why a safe or useful change may leave accuracy unchanged</h4>
+          <ul>
+            <li>A pronunciation may still be INCORRECT but have fewer phoneme errors.</li>
+            <li>Context Generalization can add newly supported exact applications without changing the number of correct words.</li>
+            <li>Rule Set Simplification deliberately preserves every measured output and status.</li>
+            <li>Conflict Resolution can turn a conflict into an unambiguous incorrect pronunciation; the conflict count decreases but INCORRECT increases.</li>
+          </ul>
+          <p>For instance, resolving eight conflicts into two correct and six incorrect words yields +2 CORRECT, +6 INCORRECT and −8 CONFLICT; that is progress in resolving ambiguity, not six regressions by itself.</p>
+          <p>Read Benefit, adverse examples and the final verified block or sequence together. Never add impact numbers from independent exploratory alternatives. The metrics are evidence on the evaluated corpus; they are not guarantees of unseen-word performance.</p>
+        </section>
+        <section data-help-article="generalization" data-keywords="generalization assessment partition corpus TRAIN DEVELOPMENT DEV TEST held out validation frozen import partition existing corpus error disclosures evaluation independent" hidden>
+          <h3 tabindex="-1">Generalization Assessment</h3>
+          <p class="sg-help-intro">An optional, independent evaluation of the saved system. It helps distinguish fitting examples from predicting words not used to develop the rules.</p>
+          <div class="sg-help-partitions">
+            <div><strong>TRAIN</strong><p>Design rules, run assistants, train EM and Evaluate Rules.</p></div>
+            <div><strong>DEVELOPMENT</strong><p>Evaluate generalization at milestones during development.</p></div>
+            <div><strong>TEST</strong><p>Reserve for the final frozen system.</p></div>
+          </div>
+          <h4>Establishing an experiment</h4>
+          <p>Open <strong>Tools → Corpus Partitioning…</strong>. Before development, use <em>Partition existing corpus</em> to split your corpus reproducibly. If SweetG2P detects existing development evidence, this option is blocked to avoid retrospective leakage. For an established project, use <em>Import evaluation partitions</em> with independently collected DEV and TEST files that have not influenced the system.</p>
+          <p>Partitions remain frozen after creation. You may add words to TRAIN, but not words already present in the reserved sets. The program checks normalized spelling overlap; it cannot detect every form of prior exposure or relationships between words. Choose partitions appropriate to the scientific question, including varieties or word families when relevant.</p>
+          <p>Dev.cps and Test.cps are stored with the project inputs and hidden from the normal file explorer. This is a protection against accidental consultation, not encryption. Treat project exports and backups as reserved material.</p>
+          <h4>Evaluating without changing TRAIN</h4>
+          <ol>
+            <li>Save the current system, then open <strong>Tools → Generalization Assessment…</strong> when a partitioned experiment exists.</li>
+            <li>Use <em>Evaluate DEVELOPMENT</em> to inspect aggregate accuracy, coverage, PER and counts. The tool records evaluations and a system fingerprint without replacing TRAIN results. Repeatedly choosing changes based on DEVELOPMENT can still introduce bias.</li>
+            <li>Keep DEVELOPMENT errors hidden by default. Reveal them only when deliberately needed; SweetG2P records that disclosure. Hiding the results again does not undo the exposure.</li>
+            <li>After the rule set, exceptions and other development choices are final, use <em>Evaluate TEST…</em> with confirmation. TEST exposes only aggregate results. Do not tune the system based on TEST and then describe the same set as an independent final test.</li>
+          </ol>
+          <p>Compare metrics at recorded milestones and keep copies of the system versions. A system fingerprint is an identifier, not a restorable rule file. EMCA's internal split is drawn from TRAIN, not from these reserved partitions.</p>
+        </section>
+        <section data-help-article="overfitting" data-keywords="overfit overfitting memorization context length singleton lexical exceptions generalization plateau training score bias" hidden>
+          <h3 tabindex="-1">Avoiding Overfitting</h3>
+          <p class="sg-help-intro">A rule that fits the current GOLD perfectly is not necessarily a productive linguistic rule. A safe proposal is safe only with respect to the measured GOLD evidence.</p>
+          <h4>Recognize the warning signs</h4>
+          <ul>
+            <li>TRAIN accuracy rises while DEVELOPMENT accuracy stagnates or falls.</li>
+            <li>Many rules require long, word-specific contexts or narrowly isolated examples.</li>
+            <li>Rule count grows much faster than the variety of linguistic patterns represented.</li>
+            <li>Searches take increasingly long but find little benefit.</li>
+          </ul>
+          <h4>Prefer generalizable evidence</h4>
+          <ul>
+            <li>Start with linguistic explanations and short, well-supported contexts. A longer context can express a genuine condition, but it can also memorize a spelling.</li>
+            <li>Compare evidence across distinct, diverse words. Avoid enabling single-word contextual hypotheses merely to increase TRAIN accuracy.</li>
+            <li>Use Context Generalization to broaden supported rules and Rule Set Simplification to maintain a manageable rule set, reviewing effects on unseen words.</li>
+            <li>If the search stalls, check the corpus, consider new diverse TRAIN words and reassess the linguistic patterns. Use Request Examples to help identify missing evidence.</li>
+            <li>Choose lexical exceptions conservatively; avoid converting all remaining errors into memorized pronunciations.</li>
+            <li>Assess DEVELOPMENT at planned milestones, keeping TEST out of development.</li>
+          </ul>
+          <p class="sg-help-note"><strong>100% TRAIN accuracy is neither a guarantee of generalization nor a requirement to stop.</strong> No candidate found under a chosen search configuration does not prove that no useful linguistic rule exists. Collecting more data can help, but it does not guarantee that every training error can or should be resolved by automatically discovered rules.</p>
+          <p>See <button type="button" class="sg-help-link" data-help-link="parameters">Advanced Configuration</button> for the differences between search depth, context length and acceptance limits.</p>
+        </section>
+        <section data-help-article="parameters" data-keywords="advanced configuration maximum candidates tested per pass maximum accepted rules max grapheme length max phoneme length max context length per side unlimited all generated hypotheses all compatible replacements until stable risk budget parallel workers singletons" hidden>
+          <h3 tabindex="-1">Advanced Configuration</h3>
+          <p class="sg-help-intro">Defaults are a useful starting point. Increase budgets deliberately when reports show that a limit was reached; wider searches can take hours and may yield diminishing returns.</p>
+          <div class="sg-help-table-wrap">
+            <table class="sg-help-table">
+              <thead><tr><th scope="col">Control</th><th scope="col">What it changes</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Maximum candidates tested per pass (RDA)</th><td>Limits tested hypotheses in the main Extended, Phoneme Error Reduction and Multi-Rule passes. Standard normally tests up to 130. Each successful safe change may restart the search; this is not a total for the entire analysis. All generated hypotheses also removes the Standard testing cap.</td></tr>
+                <tr><th scope="row">Maximum accepted rules (RDA Safe)</th><td>Caps the number of rules in the cumulatively verified sequence; a pair counts as two rules and is not split. Until no safe rule is found removes the accepted-rule cap, not the candidate, generation or safety constraints.</td></tr>
+                <tr><th scope="row">Max. grapheme / phoneme length (RDA)</th><td>Limits the size of candidate input and output mappings in applicable hypothesis generators. It is not a limit on word length or the context. A larger value broadens the applicable search space.</td></tr>
+                <tr><th scope="row">Max. context length per side</th><td>Maximum spelling characters on each side used in applicable context generation (RDA) or specialization (RRA Transcription Error Reduction). For example, a limit of 2 permits up to two characters to the left and two to the right of the mapping. It is not a combined length of 2. Longer contexts increase the risk of memorizing GOLD.</td></tr>
+                <tr><th scope="row">Include single-word contextual hypotheses (RDA)</th><td>Allows some hypotheses supported by just one word. This may reveal genuine rare patterns, but demands careful linguistic review.</td></tr>
+                <tr><th scope="row">Maximum candidates tested (RRA / RSMA Conflict Resolution)</th><td>Limits hypothesis evaluation (across resolution passes for RSMA). All generated hypotheses removes the testing cap, not the generator's constraints or the requirement to verify acceptable changes.</td></tr>
+                <tr><th scope="row">Maximum accepted replacements (RRA)</th><td>Caps cumulatively verified compatible replacements. All compatible replacements reviews the ranked eligible list, not every possible subset or a guarantee that all individually safe candidates coexist.</td></tr>
+                <tr><th scope="row">Maximum simplification cycles (RSMA)</th><td>Caps repeated reduction and merging cycles. Until stable continues until no further neutral simplification is found by the strategy.</td></tr>
+                <tr><th scope="row">Maximum adversely affected GOLD entries (exploration)</th><td>Limits distinct affected GOLD words per exploratory alternative. A word can belong to several adverse categories; the count is not a sum of categories. It is not permission to ignore the examples or a guarantee of acceptable effects outside GOLD.</td></tr>
+                <tr><th scope="row">Hypotheses per assistant (LEA)</th><td>Budget for the complementary discovery and refinement searches used to look for rule-based solutions before suggesting exceptions. A finite budget does not prove lexical irregularity.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>Interpreting search limits and time</h4>
+          <p>All generated hypotheses means all hypotheses generated within the applicable search space and passes, not all possible Rulipop rules. Until no safe rule is found or Until stable means no further acceptable change was found under those conditions. Both generation and safety constraints still apply. The reported analysis time is elapsed time for the recorded operation; progress percentages may refer only to the current stage.</p>
+          <p>When a budget is reached, consider increasing it if the untested evidence is likely to matter. Keep short contexts as a starting point. Review the results before attempting a more costly run. Cancel analysis if necessary; do not assume cancellation produces a verified proposal.</p>
+          <p>For the EMCA-specific options, see <button type="button" class="sg-help-link" data-help-link="em">EM Configuration and Retraining</button>.</p>
+        </section>
+        <section data-help-article="em" data-keywords="EM Expectation Maximization training retraining re-train mappings alignment probabilities EMCA EM.cfg forbidden validated Val LL SE supported operations smoothing iterations stale outdated restore random seed validation proportion parallel workers" hidden>
+          <h3 tabindex="-1">EM Configuration and Retraining</h3>
+          <p class="sg-help-intro">EM (Expectation-Maximization) learns statistical grapheme-to-phoneme alignment evidence from GOLD. The final G2P transcriber uses explicit Rulipop rules and lexical exceptions, not the statistical EM model.</p>
+          <h4>Configure before official training</h4>
+          <p>Normally run <strong>Tools → EM Configuration Assistant</strong> after validating GOLD and inventories, before the first official EM training. The assistant compares several temporary configurations using the same internal TRAIN split, with independent training and validation portions for comparison. It respects existing forbidden and validated mappings; it does not invent new restrictions.</p>
+          <ol>
+            <li>Use <em>Analyze configurations</em> and inspect the finalists. The recommendation prioritizes learned-path support and then normalized validation log-likelihood among eligible finalists.</li>
+            <li>Review the recommended and current configurations. A small difference relative to validation variability may not justify changing the parameters. Validation likelihood measures alignment model performance, not exact G2P rule accuracy.</li>
+            <li>Select a configuration and use <em>Apply selected configuration…</em>, then confirm. Only the relevant EM.cfg settings are applied; the previous configuration is backed up. Restore previous EM.cfg… can recover that backup when available.</li>
+            <li>Use <strong>Train EM</strong> separately to create the official mappings using all saved GOLD in TRAIN. The experimental models are not installed as official training results.</li>
+          </ol>
+          <h4>Reading the comparison</h4>
+          <dl class="sg-help-definitions">
+            <dt>Operations</dt><dd>Number of enabled alignment operation types (e.g. one grapheme to one phoneme).</dd>
+            <dt>Val. LL</dt><dd>Mean normalized validation log-likelihood; higher (closer to zero) is better under this criterion.</dd>
+            <dt>SE</dt><dd>Descriptive standard error of validation scores; not a guarantee that the best-scoring finalist is superior.</dd>
+            <dt>Supported</dt><dd>Validation words with a learned path, before the scoring backoff.</dd>
+            <dt>Iterations / Limit</dt><dd>Iterations completed and whether the configured maximum was reached.</dd>
+          </dl>
+          <h4>When should I retrain EM?</h4>
+          <ul>
+            <li>When GOLD grows or its reference transcriptions change, or the grapheme/phoneme inventories, alignment constraints or EM settings are revised and current mapping evidence is needed.</li>
+            <li>When mappings are marked Outdated and you intend to rely on them. Retraining updates the evidence, not Rulipop rules.</li>
+            <li>Not merely because you changed a Rulipop rule, resolved a conflict, simplified the rule set or added a lexical exception: these do not by themselves change EM training inputs. Save and Evaluate Rules instead.</li>
+          </ul>
+          <p>EM is optional. You can evaluate rules without retraining EM; statistical alignment evidence is particularly useful for discovering and reviewing mappings. Rerun EMCA only if you have a reason to reconsider the configuration, such as a substantially changed corpus or alignment assumptions, rather than after every rule edit.</p>
+          <h4>EMCA advanced settings</h4>
+          <p>Maximum experimental configurations controls how many candidate configurations are compared; Parallel workers controls concurrent experiments, subject to available resources. Validation proportion controls the size of the internal held-out subset, Random seed makes its split reproducible, and Maximum EM iterations per model bounds training. These are not the external DEVELOPMENT and TEST partitions. More configurations or iterations can increase runtime without guaranteeing a better linguistic system.</p>
+        </section>
+        <section id="helpCenterSearchResults" hidden aria-labelledby="helpCenterSearchTitle">
+          <h3 id="helpCenterSearchTitle" tabindex="-1">Search results</h3>
+          <p id="helpCenterSearchStatus" role="status" aria-live="polite"></p>
+          <div id="helpCenterMatches" class="sg-help-matches"></div>
+        </section>
+      </div>
+    </div>
+    <footer class="sg-help-footer"><button type="button" class="btn soft" id="helpCenterDone">Close</button></footer>
+  </dialog>
+  <!-- 061: selectable, copy-friendly standalone export CLI guide. -->
+  <dialog id="standaloneGuideDialog" class="standalone-guide-dialog" aria-labelledby="standaloneGuideTitle">
+    <header class="standalone-guide-header">
+      <div><div class="eyebrow">EXPORTED G2P TOOL</div><h2 id="standaloneGuideTitle">Standalone G2P command guide</h2></div>
+      <button id="standaloneGuideClose" class="close-btn" type="button" aria-label="Close command guide">×</button>
+    </header>
+    <p>After File → Export G2P Transcriber (.zip), extract the archive and open a terminal in the <code>standalone_g2p</code> folder. The commands below are selectable and can be copied.</p>
+    <label for="standaloneGuideText" class="standalone-guide-label">Command examples and options</label>
+    <textarea id="standaloneGuideText" readonly spellcheck="false" aria-label="Standalone G2P commands and options"># Verify integrity and rules (no transcriptions)
+python3 transcribe.py --verify-only
+
+# Words (use positional arguments, repeat --word, or read words.txt)
+python3 transcribe.py hola mundo
+python3 transcribe.py --word méxico
+python3 transcribe.py --word méxico --word ruido
+python3 transcribe.py --input words.txt --format tsv --output output.tsv
+
+# Sentences: lowercase, normalized, no punctuation
+# Default: transcribe every word separately, preserving boundaries
+python3 transcribe.py --sentence "hola mundo"
+python3 transcribe.py --sentence-input sentences.txt --format tsv --output sentences.tsv
+
+# New mode: remove spaces first; transcribe the whole joined string ONCE
+# "hola mundo" → "holamundo" (not a concatenation of word pronunciations)
+python3 transcribe.py --sentence "hola mundo" --sentence-mode joined
+# Display original word breaks only if the joined G2P rule trace permits it
+python3 transcribe.py --sentence "hola mundo" --sentence-mode joined --show-word-boundaries
+python3 transcribe.py --sentence-input sentences.txt --sentence-mode joined --format jsonl --output joined.jsonl
+
+# More information about the exported command
+python3 transcribe.py --help
+
+OPTIONS
+--word WORD             Repeatable input word
+--input FILE            UTF-8 file with one word per line
+--sentence TEXT         Repeatable normalized sentence
+--sentence-input FILE   UTF-8 file with one sentence per line
+--sentence-mode MODE    words (default) or joined
+--show-word-boundaries   Joined mode: show | when boundaries align to chosen rules
+--format FORMAT         plain (default), tsv, or jsonl
+--output FILE           Write output to a file instead of the terminal
+--verify-only           Verify the export and linguistic rules
+-h, --help              Show the complete command-line help
+
+NOTES
+• Do not mix word and sentence inputs in one call.
+• In joined mode, lexical exceptions and Rulipop [ ] boundaries apply
+  to the entire joined string, not to its constituent words.
+• Joined mode does not automatically model phrase-level prosody.
+• --show-word-boundaries uses the chosen rule trace for display only;
+  if a rule crosses an original word boundary, no phoneme split is guessed.
+• Uncovered or conflicting input is reported, never guessed.
+• Exit codes: 0 success, 1 incomplete transcription, 2 invalid input/export.
+• On Windows, use "py transcribe.py" if "python3" is unavailable.</textarea>
+    <footer class="standalone-guide-actions">
+      <span id="standaloneGuideCopyStatus" role="status" aria-live="polite"></span>
+      <button id="standaloneGuideSelect" class="btn soft" type="button">Select all</button>
+      <button id="standaloneGuideCopy" class="btn soft" type="button">Copy text</button>
+      <button id="standaloneGuideDone" class="btn primary" type="button">Close</button>
+    </footer>
+  </dialog>
+  <!-- 066AY: move historical accuracy and saved revisions out of live evaluation. -->
+  <dialog id="evaluationHistoryDialog" class="evaluation-history-dialog" aria-labelledby="evaluationHistoryTitle">
+    <header class="evaluation-history-dialog-head"><div><span class="eyebrow">VIEW · EVALUATION HISTORY</span><h2 id="evaluationHistoryTitle">Evaluation History</h2></div><button id="evaluationHistoryClose" type="button" class="close-btn" aria-label="Close evaluation history">×</button></header>
+    <section class="evaluation-trend" aria-label="Accuracy and phoneme error rate across saved revisions">
+      <div id="progressHistory" class="evaluation-history-chart"><div class="empty">Your rule evaluation history will appear here after Evaluate Rules.</div></div>
+    </section>
+    <section class="evaluation-revisions" aria-label="Saved rule evaluation revisions">
+      <h3>Evaluation revisions <span id="revisionCount" class="muted"></span></h3>
+      <div id="revisionHistory" class="evaluation-revision-list" tabindex="0" aria-label="Scrollable evaluation revision history"></div>
+    </section>
+    <footer class="evaluation-history-dialog-foot"><button id="evaluationHistoryDone" type="button" class="btn primary">Close</button></footer>
+  </dialog>
+  <!-- 066AQ: native editing of the selected lines; never autosaves project files. -->
+  <dialog id="sortLinesDialog" class="sort-lines-dialog" aria-labelledby="sortLinesTitle">
+    <header class="sort-lines-header"><div><span class="eyebrow">TOOLS · TEXT EDITOR</span><h2 id="sortLinesTitle">Sort Lines</h2></div><button id="sortLinesClose" type="button" class="close-btn" aria-label="Close Sort Lines">×</button></header>
+    <p id="sortLinesScope" class="sort-lines-scope"></p>
+    <fieldset class="sort-lines-options"><legend>Order by</legend>
+      <label><input type="radio" name="sortLinesMode" value="az" checked><span>Alphabetical (A → Z)</span></label>
+      <label><input type="radio" name="sortLinesMode" value="za"><span>Reverse alphabetical (Z → A)</span></label>
+      <label><input type="radio" name="sortLinesMode" value="suffix"><span>By ending (suffix)</span></label>
+    </fieldset>
+    <p class="sort-lines-help">Suffix order compares words from their final letter. Each GOLD pronunciation stays attached to its word. Blank lines and # comments separate independent blocks and stay in place.</p>
+    <p id="sortLinesPreview" class="sort-lines-preview" aria-live="polite"></p>
+    <footer class="sort-lines-actions"><button id="sortLinesCancel" class="btn ghost" type="button">Cancel</button><button id="sortLinesApply" class="btn primary" type="button">Sort lines</button></footer>
+  </dialog>
+  <!-- 066AT: progress is shown only for large sorts; it is indeterminate
+       because the browser does not expose measurable text-editor work. -->
+  <div id="sortLinesProgress" class="sort-lines-progress" role="status" aria-live="polite" hidden>
+    <span id="sortLinesProgressLabel">Sorting lines…</span>
+    <div class="sort-lines-progress-track" role="progressbar" aria-label="Sorting lines in the editor">
+      <div class="sort-lines-progress-motion"></div>
+    </div>
+  </div>
+  <!-- 066AG: temporary linguist's workspace. Never reads or writes project files. -->
+  <dialog id="caseOrganizerDialog" class="co-dialog" aria-labelledby="coTitle">
+    <header class="co-header">
+      <div><span class="eyebrow">TOOLS · TEMPORARY WORKSPACE</span><h2 id="coTitle">G2P Case Organizer</h2>
+      <p>Group GOLD examples by spelling and pronunciation. Nothing is saved to your project.</p></div>
+      <button id="coClose" class="close-btn" type="button" aria-label="Close organizer">×</button>
+    </header>
+    <section id="coImport" class="co-import">
+      <label for="coImportText">Paste GOLD examples (TSV: word + pronunciation)</label>
+      <textarea id="coImportText" spellcheck="false" placeholder="about&#9;ə b aʊ t&#10;cloud&#9;k l aʊ d" aria-describedby="coImportHelp"></textarea>
+      <div class="co-import-actions"><span id="coImportHelp">Copy GOLD examples in Example Requests, then paste here. Ctrl+Enter loads the rows.</span>
+      <div class="co-import-buttons"><button id="coImportBack" class="btn ghost" type="button" hidden>Back to organizer</button><button id="coLoad" class="btn primary" type="button">Load examples</button></div></div>
+    </section>
+    <section id="coWorkspace" class="co-workspace" hidden>
+      <div class="co-query-grid">
+        <label>Grapheme(s)<input id="coGrapheme" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. ou" aria-label="Spelling sequence to highlight"></label>
+        <label>Phoneme(s)<input id="coPhoneme" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. aʊ" aria-label="Pronunciation sequence to highlight"></label>
+      </div>
+      <div class="co-toolbar">
+        <button id="coGroup" class="btn primary" type="button" disabled title="Move matching rows to the top of the selected continuous block">Group matches</button>
+        <button id="coUndo" class="btn soft" type="button" disabled>Undo</button>
+        <button id="coRedo" class="btn soft" type="button" disabled>Redo</button>
+        <button id="coReset" class="btn ghost" type="button" title="Restore the rows originally imported">Reset to imported</button>
+        <button id="coCopyAll" class="btn soft" type="button">Copy all TSV</button>
+        <button id="coAddMore" class="btn ghost" type="button">Replace / import…</button>
+        <button id="coClearAll" class="btn ghost co-clear-all" type="button" title="Clear all organizer rows after confirmation; does not change project files">Clear all…</button>
+      </div>
+      <div class="co-instructions">Click a <b>line number</b> to select/deselect; drag the line numbers to select consecutive rows; drag from <b>⠿</b> to reorder; drag over <b>text</b> to select characters. Right-click to copy, paste, delete, move lines to the top/bottom, or insert separators. Double-click a separator to name a group. Select text in a word or pronunciation and press Ctrl+F to search it. Ctrl+Z / Ctrl+Shift+Z undo or redo organizer edits.</div>
+      <div id="coRows" class="co-rows" role="listbox" aria-label="G2P case rows" aria-multiselectable="true" tabindex="0"></div>
+      <footer class="co-footer">
+        <span id="coStatus" role="status" aria-live="polite"></span>
+        <div class="co-footer-summary">
+          <span id="coRowCount" class="co-row-summary"></span>
+          <span class="co-match-count co-match-count-selection" title="Number of selected lines, including any selected separator rows" aria-label="Selected lines count">
+            <span class="co-match-label">Selected lines</span>
+            <strong id="coSelectedLineCount" class="co-match-number">0</strong>
+          </span>
+          <div class="co-match-counts" role="group" aria-label="GOLD rows matching search criteria">
+            <span class="co-match-count co-match-count-grapheme" title="Rows whose spelling matches the grapheme search, independent of the phoneme search">
+              <span class="co-match-label">Grapheme matches</span>
+              <strong id="coGraphemeMatchCount" class="co-match-number">—</strong>
+            </span>
+            <span class="co-match-count co-match-count-phoneme" title="Rows whose pronunciation matches the phoneme search, independent of the grapheme search">
+              <span class="co-match-label">Phoneme matches</span>
+              <strong id="coPhonemeMatchCount" class="co-match-number">—</strong>
+            </span>
+            <span class="co-match-count co-match-count-both" title="Rows matching both criteria when both fields are filled, or the active criterion otherwise">
+              <span id="coCombinedMatchLabel" class="co-match-label">Matching both</span>
+              <strong id="coCombinedMatchCount" class="co-match-number">—</strong>
+            </span>
+          </div>
+        </div>
+      </footer>
+    </section>
+    <div id="coContextMenu" class="co-context-menu" role="menu" aria-label="Row actions" hidden>
+      <button id="coInsertAbove" role="menuitem" type="button">Insert blank line above</button>
+      <button id="coInsertBelow" role="menuitem" type="button">Insert blank line below</button>
+      <button id="coEditSeparator" role="menuitem" type="button" hidden>Edit separator heading…</button>
+      <div class="co-context-divider" role="separator"></div>
+      <button id="coCopyLine" role="menuitem" type="button">Copy line</button>
+      <button id="coPasteLine" role="menuitem" type="button">Paste line after</button>
+      <button id="coDeleteLine" role="menuitem" type="button">Delete line</button>
+      <div class="co-context-divider" role="separator"></div>
+      <button id="coMoveTop" role="menuitem" type="button">Move line to top</button>
+      <button id="coMoveBottom" role="menuitem" type="button">Move line to bottom</button>
+    </div>
+  </dialog>
+  <link rel="stylesheet" href="/static/case-organizer.css">
+  <script src="/static/case-organizer.js" defer></script>
+  <link rel="stylesheet" href="/static/notes.css">
+  <script src="/static/line-comments.js" defer></script>
+  <script src="/static/editor-status.js" defer></script>
+  <script src="/static/editor-search-tools.js" defer></script>
+  <script src="/static/notes.js" defer></script>
+  <script src="/static/sort-lines.js" defer></script>
+  <script src="/static/help-center.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

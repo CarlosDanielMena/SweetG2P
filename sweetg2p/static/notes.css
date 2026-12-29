@@ -1,0 +1,89 @@
+/* SweetG2P Floating Research Notes. Scoped in both PiP and in-app fallback. */
+body.research-notes-window{margin:0;width:100vw;height:100vh;overflow:hidden;background:#f8fbff;}
+.research-notes-window,.research-notes-window *{box-sizing:border-box;}
+.research-notes-window{font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#234467;--rn-font-size:13.5px;}
+.research-notes-window.rn-fallback{position:fixed;z-index:19;top:13vh;right:24px;width:min(540px,92vw);height:min(455px,77vh);min-width:320px;min-height:260px;max-width:100vw;max-height:100vh;resize:both;overflow:hidden;border:1px solid #acc8e5;border-radius:12px;background:#fff;box-shadow:0 18px 60px #081f3c63;}
+.research-notes-window.rn-pip{height:100vh;width:100vw;}
+.research-notes-window .rn-shell{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;background:#fff;}
+.research-notes-window .rn-header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#edf5ff;border-bottom:1px solid #d4e3f4;padding:10px 12px;min-height:50px;user-select:none;}
+.research-notes-window.rn-fallback .rn-header{cursor:move;touch-action:none;}
+.research-notes-window .rn-identity{display:flex;align-items:center;gap:9px;min-width:0;}
+.research-notes-window .rn-identity strong{display:block;color:#1c558f;font-size:13px;}
+.research-notes-window .rn-identity small{display:block;font-size:10px;color:#6683a2;}
+.research-notes-window .rn-book{display:grid;place-items:center;font-size:22px;color:#477ead;width:28px;height:28px;background:#ddeeff;border:1px solid #b8d7f4;border-radius:7px;}
+.research-notes-window button{font:inherit;cursor:pointer;}
+.research-notes-window button:hover{background:#dceeff;}
+.research-notes-window button:focus-visible,.research-notes-window input:focus-visible{outline:2px solid #4599ed;outline-offset:1px;}
+.research-notes-window .rn-icon{color:#45688e;background:#fff;border:1px solid #c8dcf2;border-radius:7px;min-width:28px;min-height:28px;font-size:20px;line-height:1;}
+.research-notes-window .rn-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#fbfdff;border-bottom:1px solid #e0e9f5;}
+.research-notes-window .rn-actions{display:flex;align-items:center;gap:6px;min-width:0;}
+.research-notes-window .rn-zoom{display:flex;gap:3px;align-items:center;}
+.research-notes-window .rn-zoom button,.research-notes-window .rn-find-button,.research-notes-window .rn-save-button{border:1px solid #c9daf0;background:#eef6ff;border-radius:7px;color:#1f65ae;padding:5px 9px;font-weight:700;font-size:11px;min-height:29px;}
+.research-notes-window .rn-findbar{display:flex;align-items:center;gap:5px;padding:6px 10px;border-bottom:1px solid #dce8f6;}
+.research-notes-window .rn-findbar[hidden]{display:none;}
+.research-notes-window .rn-findbar input{flex:1;min-width:0;background:#fff;color:#27425d;border:1px solid #c7d9ee;border-radius:7px;padding:6px;font:12px system-ui,sans-serif;}
+.research-notes-window .rn-findbar span{font-size:10px;white-space:nowrap;color:#68829c;}
+.research-notes-window .rn-findbar button{background:#f1f7ff;color:#1e65ab;border:1px solid #c7daf0;border-radius:5px;min-width:26px;min-height:28px;}
+/* Same navy editor palette as the central Rulipop editor. Lines are independent
+ * presentation, never part of Notes.txt. Both elements have identical line metrics. */
+.research-notes-window .rn-editor-frame{display:flex;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;background:#111e33;--rn-leading:1.62;}
+.research-notes-window .rn-line-numbers{display:block;flex:0 0 auto;margin:0;min-width:max(46px,calc(var(--rn-font-size) * 3.65));height:100%;padding:13px 9px 20px 4px;border-right:1px solid #263a54;background:#111e33;color:#56718d;text-align:right;user-select:none;white-space:pre;overflow:hidden;font:var(--rn-font-size)/var(--rn-leading) "DejaVu Sans Mono",Consolas,Monaco,monospace;}
+.research-notes-window #rnEditor{display:block;flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%;resize:none;border:0;outline:none;padding:13px 15px 20px;background:#111e33;color:#e0ebfa;caret-color:#75ccff;tab-size:4;font:var(--rn-font-size)/var(--rn-leading) "DejaVu Sans Mono",Consolas,Monaco,monospace;white-space:pre;overflow-y:scroll;overflow-x:auto;}
+.research-notes-window #rnEditor::selection{background:#366da9;}
+.research-notes-window #rnEditor::placeholder{color:#7288a1;opacity:1;}
+.research-notes-window .rn-save-button{background:#e2f3e9;border-color:#aedcc1;color:#11754b;min-width:58px;}
+.research-notes-window .rn-save-button:hover{background:#ccebd9;}
+
+.research-notes-window .rn-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:29px;background:#f6faff;border-top:1px solid #e2ebf6;padding:6px 11px;color:#7790a8;font-size:10px;}
+.research-notes-window #rnSaveStatus{color:#198257;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.research-notes-window #rnSaveStatus.rn-error{color:#a73e37;}
+.research-notes-window .rn-footer span:last-child{white-space:nowrap;}
+
+/* Hotfix 066B — a presentation-only highlight mirror, scrolled in lockstep
+ * with the native textarea. The mirror never modifies Notes.txt. */
+.research-notes-window .rn-text-wrap{position:relative;display:block;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;background:#111e33;}
+.research-notes-window .rn-highlights{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:13px 15px 20px;border:0;pointer-events:none;user-select:none;color:transparent;background:transparent;white-space:pre;tab-size:4;overflow:hidden;font:var(--rn-font-size)/var(--rn-leading) "DejaVu Sans Mono",Consolas,Monaco,monospace;}
+.research-notes-window .rn-search-match{color:transparent;background:#2d7bc477;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+.research-notes-window .rn-search-match.current{background:#ebaf5d9e;outline:1px solid #ffe1a2;outline-offset:-1px;}
+.research-notes-window #rnEditor{position:relative;z-index:1;}
+
+/* 066C: below SweetG2P modal dialogs (z-index:20+) and the browser/OS chrome.
+ * The notebook stays above ordinary work panels, not above system dialogs. */
+
+/* 066Y — eight-sided in-tab resize handles and a true central-editor mode.
+ * The same textarea DOM is moved between containers: there is never a second
+ * notes editor, a second autosaver, or a second Notes.txt copy in memory. */
+.research-notes-window.rn-fallback{isolation:isolate;}
+.research-notes-window .rn-window-actions{display:flex;align-items:center;gap:6px;}
+.research-notes-window .rn-dock-toggle{border:1px solid #c8dcf2;border-radius:7px;background:#fff;color:#2869a7;font-size:11px;font-weight:700;min-height:29px;padding:5px 9px;white-space:nowrap;}
+.research-notes-window .rn-resize-edge{display:none;position:absolute;z-index:5;touch-action:none;user-select:none;}
+.research-notes-window.rn-fallback .rn-resize-edge{display:block;}
+.research-notes-window .rn-resize-n{top:0;left:14px;right:14px;height:7px;cursor:n-resize;}
+.research-notes-window .rn-resize-s{bottom:0;left:14px;right:14px;height:7px;cursor:s-resize;}
+.research-notes-window .rn-resize-e{right:0;top:14px;bottom:14px;width:7px;cursor:e-resize;}
+.research-notes-window .rn-resize-w{left:0;top:14px;bottom:14px;width:7px;cursor:w-resize;}
+.research-notes-window .rn-resize-nw{left:0;top:0;width:16px;height:16px;cursor:nw-resize;}
+.research-notes-window .rn-resize-ne{right:0;top:0;width:16px;height:16px;cursor:ne-resize;}
+.research-notes-window .rn-resize-sw{left:0;bottom:0;width:16px;height:16px;cursor:sw-resize;}
+.research-notes-window .rn-resize-se{right:0;bottom:0;width:16px;height:16px;cursor:se-resize;}
+.editor-panel.rn-notes-docked > :not(#researchNotesFloating){display:none!important;}
+.editor-panel.rn-notes-docked{min-height:0;overflow:hidden;}
+.research-notes-window.rn-docked{position:relative;flex:1 1 auto;min-height:0;min-width:0;width:100%;height:100%;max-width:100%;max-height:100%;background:#fff;overflow:hidden;box-shadow:none;border:0;border-radius:0;}
+.research-notes-window.rn-docked .rn-header{cursor:default;}
+
+/* 066AW — live cursor / selection status for docked and floating Notes.txt. */
+.research-notes-window .rn-footer{flex-wrap:wrap;column-gap:9px;row-gap:2px;}
+.research-notes-window .rn-cursor-status{display:flex;flex-wrap:wrap;gap:9px;align-items:center;font-variant-numeric:tabular-nums;color:#426487;white-space:nowrap;}
+.research-notes-window .rn-encoding{white-space:nowrap;color:#7b8da2;}
+
+/* 066BH — same search utilities in docked and floating Notes.txt. */
+.research-notes-window .rn-findbar{flex-wrap:wrap;}
+.research-notes-window .rn-replace-controls{display:flex;flex:0 0 100%;align-items:center;gap:6px;padding-top:6px;border-top:1px solid #e0e8f4;min-width:0;}
+.research-notes-window .rn-replace-controls[hidden]{display:none!important;}
+.research-notes-window .rn-replace-controls label{font-size:11px;white-space:nowrap;font-weight:650;}
+.research-notes-window .rn-replace-controls input{flex:1 1 90px;min-width:60px;}
+.research-notes-window .rn-replace-controls button{white-space:nowrap;font-size:11px;}
+.research-notes-window .rn-plain-label{font-size:10px;color:#5980a4;white-space:nowrap;}
+.research-notes-window .rn-text-wrap .go-line-box{top:9px;right:13px;z-index:6;}
+.research-notes-window .rn-text-wrap .go-line-highlight{left:0;right:0;z-index:2;}
+@media(max-width:450px){.research-notes-window .rn-replace-controls{flex-wrap:wrap;}.research-notes-window .rn-replace-controls input{flex:1 1 70%;}}

@@ -1,0 +1,19 @@
+.venv/
+sweetg2p-env/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+projects/
+logs/
+.env
+.pypirc
+
+# Local release preparation files
+/source/
+/SweetG2P_0.1.0rc1_QA.zip
+/INFORME.md
+/LEEME_TITAN.md
+/SHA256SUMS

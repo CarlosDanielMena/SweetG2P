@@ -1,0 +1,89 @@
+/* 066AG: independent, temporary G2P case organizer. */
+.co-dialog{box-sizing:border-box;width:min(920px,94vw);height:min(750px,91vh);max-width:none;max-height:none;padding:0;border:1px solid #bfd3ea;border-radius:14px;background:#fff;color:#263f5d;box-shadow:0 20px 90px #08274b77;overflow:hidden;flex-direction:column;font-size:12px}
+.co-dialog[open]{display:flex}
+.co-dialog::backdrop{background:rgba(9,25,46,.56)}
+.co-dialog *{box-sizing:border-box}
+.co-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 20px 11px;border-bottom:1px solid #dce8f7;background:#f8fbff}
+.co-header h2{font-size:19px;margin:2px 0 0;color:#153a66}
+.co-header p{font-size:11px;color:#70859c;line-height:1.4;margin:5px 0 0}
+.co-header .close-btn{flex:none}
+.co-import{padding:20px;overflow:auto}
+.co-import label,.co-query-grid label{display:flex;flex-direction:column;gap:5px;color:#416181;font-size:11px;font-weight:750}
+.co-import textarea{width:100%;height:min(330px,45vh);margin-top:8px;padding:11px;border:1px solid #cbdcee;border-radius:8px;background:#fafcff;resize:vertical;outline:0;font:12px/1.6 'DejaVu Sans Mono',Consolas,monospace;white-space:pre;tab-size:4}
+.co-import textarea:focus,.co-query-grid input:focus{border-color:#3a8ee6;box-shadow:0 0 0 3px #328ce522}
+.co-import-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;color:#71869e;font-size:11px}
+.co-workspace{display:flex;flex-direction:column;flex:1;min-height:0;padding:12px 15px 10px;gap:10px}
+.co-workspace[hidden],.co-import[hidden]{display:none!important}
+.co-query-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.co-query-grid input{display:block;width:100%;padding:9px;border:1px solid #c9d9eb;border-radius:7px;color:#1e3c61;background:white;outline:none;font:13px Consolas,monospace}
+.co-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.co-toolbar .btn{padding:7px 10px;font-size:11px}
+.co-toolbar .btn:disabled{opacity:.48;cursor:not-allowed}
+.co-instructions{font-size:10px;color:#67809b;line-height:1.45}
+.co-rows{flex:1;min-height:130px;overflow:auto;outline:none;overscroll-behavior:contain;border:1px solid #d2e0f0;border-radius:8px;background:#fafcff;user-select:text}
+.co-rows:focus-visible{box-shadow:0 0 0 2px #c4e0ff}
+.co-row{position:relative;display:grid;grid-template-columns:27px 38px minmax(145px,.56fr) minmax(185px,1fr);gap:7px;align-items:start;min-height:30px;padding:5px 9px 5px 3px;line-height:20px;white-space:pre-wrap;border-bottom:1px solid #ebf1f8;font:12px/20px 'DejaVu Sans Mono',Consolas,monospace;user-select:text}
+.co-row:nth-child(even){background:#f2f7fd}
+.co-row.co-selected{background:#dcecff;box-shadow:inset 3px 0 0 #3485dd}
+.co-row.co-drop-before::before,.co-row.co-drop-after::after{content:'';height:3px;position:absolute;left:0;right:0;background:#156bc6;z-index:2}
+.co-row.co-drop-before::before{top:0}.co-row.co-drop-after::after{bottom:0}
+.co-gutter{font-size:11px;text-align:right;padding:0 5px 0 0;color:#69839e;cursor:crosshair;user-select:none;touch-action:none;background:#eaf1fa;border-radius:4px}
+.co-row.co-selected .co-gutter{background:#9ec6fc;color:#194f9a}
+.co-grip{cursor:grab;border:0;background:transparent;color:#819cb4;font-size:17px;padding:0 2px;touch-action:none;user-select:none}
+.co-grip:active{cursor:grabbing}
+.co-word{font-weight:750;color:#1f3f61;min-width:0;overflow-wrap:anywhere}
+.co-gold{color:#3f526a;min-width:0;overflow-wrap:anywhere}
+.co-word mark{background:#d0f6be;color:#1c4d21;border-radius:2px}
+.co-gold mark{background:#ffec96;color:#614700;border-radius:2px}
+.co-footer{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#7087a2;min-height:18px}
+#coStatus{color:#31649a}
+@media(max-width:580px){.co-dialog{width:99vw;height:95vh}.co-header{padding:11px}.co-workspace{padding:8px}.co-row{grid-template-columns:23px 28px minmax(68px,.55fr) minmax(90px,1fr);gap:3px;font-size:10px;padding-right:2px}.co-query-grid{gap:6px}}
+
+.co-import-buttons{display:flex;gap:8px;align-items:center}
+.co-import-buttons [hidden]{display:none}
+
+/* 066AH: editable, movable blank separators and a small right-click menu. */
+.co-row.co-separator{min-height:26px;background:#fff;border-bottom:1px dashed #b9cfe5}
+.co-row.co-separator .co-word,.co-row.co-separator .co-gold{min-height:17px}
+.co-row.co-separator.co-selected{background:#dcecff}
+.co-context-menu{position:fixed;z-index:20;display:flex;flex-direction:column;min-width:204px;padding:5px;background:#fff;border:1px solid #bdd2e8;border-radius:9px;box-shadow:0 9px 28px #1235553f}
+.co-context-menu[hidden]{display:none!important}
+.co-context-menu button{border:0;border-radius:5px;padding:9px 12px;text-align:left;font-size:12px;color:#244461;background:transparent;cursor:pointer}
+.co-context-menu button:hover,.co-context-menu button:focus-visible{background:#e9f3ff;outline:0}
+
+/* 066AJ: explicit destructive action, intentionally distinct from Reset to imported. */
+.co-toolbar .co-clear-all{color:#a33443;border:1px solid #e7bec4;background:#fff8f8}
+.co-toolbar .co-clear-all:hover,.co-toolbar .co-clear-all:focus-visible{background:#fdecec;border-color:#cd6975}
+
+/* 066AL: editable group headings; compact context actions. */
+.co-row.co-separator:has(.co-separator-title:not(:empty)){background:#eff6fe;border-bottom:1px solid #bed4ee}
+.co-row.co-separator .co-separator-title{color:#1e5d97;font-weight:800;cursor:text}
+.co-row.co-separator .co-separator-title:empty::before{content:'Double-click to name group…';color:#9db4cc;font-size:10px;font-style:italic;font-weight:400}
+.co-heading-input{width:100%;min-width:100px;padding:3px 6px;border:1px solid #5d9fdf;border-radius:4px;font:inherit;color:#194d7b;background:white;outline:2px solid #9ecefa;outline-offset:0}
+.co-context-menu button[hidden]{display:none!important}
+.co-context-divider{height:1px;background:#dbe7f4;margin:3px 5px}
+.co-row.co-separator .co-word{grid-column:3 / -1}
+.co-row.co-separator .co-gold{display:none}
+
+/* 066BI: clear, independently computed grapheme/phoneme/combined matches. */
+.co-footer{align-items:center;flex-wrap:wrap;row-gap:7px;min-height:43px}
+#coStatus{flex:1 1 190px;min-width:0}
+.co-footer-summary{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:2 1 auto;flex-wrap:wrap}
+.co-row-summary{white-space:nowrap;color:#7087a2;font-size:10px}
+.co-match-counts{display:flex;align-items:stretch;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.co-match-count{display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid #d6e4f3;border-radius:7px;white-space:nowrap;background:#f6f9fe;font-size:11px}
+.co-match-label{font-weight:750;color:#426181}
+.co-match-number{min-width:17px;font-size:15px;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums;color:#26496d}
+.co-match-count-grapheme{background:#eff9eb;border-color:#d6eacb}
+.co-match-count-grapheme .co-match-number{color:#2e7138}
+.co-match-count-phoneme{background:#fffaf0;border-color:#efe1b3}
+.co-match-count-phoneme .co-match-number{color:#92701a}
+.co-match-count-both{background:#eaf3ff;border-color:#c4d8f4}
+.co-match-count-both .co-match-number{color:#155aa5}
+@media(max-width:740px){.co-footer-summary{justify-content:flex-start}.co-match-counts{justify-content:flex-start}.co-match-count{padding:6px 8px}}
+
+/* 066BJ: prominent selection count, matching the existing search-counter style. */
+.co-match-count-selection{background:#f2f0ff;border-color:#d8d0f5}
+.co-match-count-selection .co-match-number{color:#6545a5}
+.co-context-menu button:disabled{opacity:.42;cursor:default}
+.co-context-menu button:disabled:hover{background:transparent}
