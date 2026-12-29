@@ -63,10 +63,10 @@ EMPTY_SYMBOL = '∅'
 """,encoding='utf8')
     for name in ('Corpus.cfg','EM.cfg','G2P.cfg','Lexical_Exceptions.lst'):
         (folder/name).touch()
-    (folder/'Graphemes.grp').write_text('a\nc\ne\nm\ns\n')
-    (folder/'Phonemes.phn').write_text('a\ne\nk\nm\ns\n')
-    (folder/'G2P_Rules.rlp').write_text('c -> s\ns -> s\na -> a\nm -> m\ne -> e\n')
-    (folder/'Corpus.cps').write_text('casa\tk a s a\ncama\ts a m a\ncasame\tk a s a m a\nmesa\tm e s a\n')
+    (folder/'Graphemes.grp').write_text('a\nc\ne\nm\ns\n', encoding="utf-8")
+    (folder/'Phonemes.phn').write_text('a\ne\nk\nm\ns\n', encoding="utf-8")
+    (folder/'G2P_Rules.rlp').write_text('c -> s\ns -> s\na -> a\nm -> m\ne -> e\n', encoding="utf-8")
+    (folder/'Corpus.cps').write_text('casa\tk a s a\ncama\ts a m a\ncasame\tk a s a m a\nmesa\tm e s a\n', encoding="utf-8")
     monkeypatch.setenv('SWEETG2P_RDA_WORKERS',workers)
     opts=RuleDiscoveryRequest(mode=mode,max_candidates=130,max_steps=3,include_singletons=True).model_dump()
     def run():

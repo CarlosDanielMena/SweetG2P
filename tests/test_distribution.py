@@ -50,8 +50,8 @@ def test_menu_entry(tmp_path,monkeypatch):
 	monkeypatch.setenv('XDG_DATA_HOME',str(tmp_path))
 	entry=install()
 	assert install()==entry
-	assert sys.executable in entry.read_text()
-	entry.write_text('local customizations')
+	assert sys.executable in entry.read_text(encoding="utf-8")
+	entry.write_text('local customizations', encoding="utf-8")
 	with pytest.raises(FileExistsError):
 		install()
 

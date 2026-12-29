@@ -26,8 +26,8 @@ def project(tmp_path):
 
 def fixture(tmp_path, fallback='k', gold='k'):
     loc=project(tmp_path); folder=loc/'project'
-    (folder/'Corpus.cps').write_text(f'casa\tk a s a\nmaca\tm a {gold} a\n')
-    (folder/'G2P_Rules.rlp').write_text(f'ca -> k a / [ _ # preserve\nc -> {fallback}\ns -> s\nm -> m\na -> a\n')
+    (folder/'Corpus.cps').write_text(f'casa\tk a s a\nmaca\tm a {gold} a\n', encoding="utf-8")
+    (folder/'G2P_Rules.rlp').write_text(f'ca -> k a / [ _ # preserve\nc -> {fallback}\ns -> s\nm -> m\na -> a\n', encoding="utf-8")
     return loc,folder,Workspace(folder/'Project.cfg')
 
 HTML=(PACKAGE/'static/index.html').read_text(encoding='utf8')

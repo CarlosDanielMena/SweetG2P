@@ -24,14 +24,14 @@ class FunctionalEvidence(unittest.TestCase):
         folder = Path(tmp.name)/'project'
         folder.mkdir()
         for name in ('Lexical_Exceptions.lst','G2P.cfg','EM.cfg','Corpus.cfg'):
-            (folder/name).write_text('')
-        (folder/'Project.cfg').write_text(CFG)
-        (folder/'Graphemes.grp').write_text('\n'.join('abcdefghijklmnopqrstuvwxyz'))
-        (folder/'Phonemes.phn').write_text('p\nɔ\nt\nf\noʊ\nl\nɪ\nə\na\n')
+            (folder/name).write_text('', encoding="utf-8")
+        (folder/'Project.cfg').write_text(CFG, encoding="utf-8")
+        (folder/'Graphemes.grp').write_text('\n'.join('abcdefghijklmnopqrstuvwxyz'), encoding="utf-8")
+        (folder/'Phonemes.phn').write_text('p\nɔ\nt\nf\noʊ\nl\nɪ\nə\na\n', encoding="utf-8")
         self.rules = folder/'G2P_Rules.rlp'
         self.corpus = folder/'Corpus.cps'
-        self.rules.write_text(RULES)
-        self.corpus.write_text(GOLD)
+        self.rules.write_text(RULES, encoding="utf-8")
+        self.corpus.write_text(GOLD, encoding="utf-8")
         self.client = TestClient(create_app(folder/'Project.cfg'))
         self.addCleanup(self.client.close)
         self.w = self.client.app.state.workspace
@@ -59,28 +59,28 @@ class FunctionalEvidence(unittest.TestCase):
             trial=self.w._fresh_engine(result['proposed_source'])[0].transcribe('portfolio')
             self.assertEqual(trial['status'],'OK')
             self.assertEqual(trial['phonemes'],baseline['rows'][0]['phonemes'])
-        self.assertEqual(self.rules.read_text(),RULES)
+        self.assertEqual(self.rules.read_text(encoding="utf-8"),RULES)
 
     def test_mixed_and_shifted_lines(self):
-        self.rules.write_text(RULES+'a -> a\n')
-        self.corpus.write_text(GOLD+'portfolioa\tp ɔ t f oʊ l ɪ oʊ a\n')
+        self.rules.write_text(RULES+'a -> a\n', encoding="utf-8")
+        self.corpus.write_text(GOLD+'portfolioa\tp ɔ t f oʊ l ɪ oʊ a\n', encoding="utf-8")
         self.w.evaluate()
         r=self.report(status='with-support')
         self.assertEqual(r['mixed_rules'],1)
         self.assertEqual(r['rules'][0]['status'],'observed')
         self.assertEqual(self.report(status='supporting')['rules'],[])
-        self.rules.write_text('# comment\n'+self.rules.read_text())
+        self.rules.write_text('# comment\n'+self.rules.read_text(encoding="utf-8"), encoding="utf-8")
         r=self.report(status='with-support')
         self.assertEqual(r['support_by_word']['portfolio'][0],dict(line=8,selected=7,rivals=[6],position=9))
-        self.rules.write_text(RULES.replace('o -> ə / i _',''))
+        self.rules.write_text(RULES.replace('o -> ə / i _',''), encoding="utf-8")
         self.assertFalse(self.report()['observed_available'])
         self.assertFalse(self.report()['support_by_word'])
 
     def test_no_false_support(self):
         for extra in ('FORBID o -> ə / i _\n','o -> oʊ / oli _\n','o -> oʊ / i _ ]\n'):
-            self.rules.write_text(RULES+extra)
+            self.rules.write_text(RULES+extra, encoding="utf-8")
             self.w.evaluate()
             self.assertFalse(self.report()['support_by_word'],extra)
-        self.rules.write_text(RULES.replace('o -> ə','o -> oʊ'))
+        self.rules.write_text(RULES.replace('o -> ə','o -> oʊ'), encoding="utf-8")
         self.w.evaluate()
         self.assertFalse(self.report()['support_by_word'])

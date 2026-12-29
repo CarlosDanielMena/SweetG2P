@@ -8,7 +8,7 @@ from rra_support import launch,boot,open_rra,_bridge,close_snapshot
 
 def test_greedy_block_and_stale_guard(tmp_path):
     folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp'
-    rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n');original=rules.read_bytes()
+    rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n', encoding="utf-8");original=rules.read_bytes()
     with TestClient(create_app(folder/'Project.cfg')) as client:
         r=client.post('/api/rules/refine',json={}).json()
         a=next(x for x in r['candidates'] if x['line']==1 and x['replacement']=='c -> k')
@@ -33,7 +33,7 @@ def test_greedy_block_and_stale_guard(tmp_path):
 
 def test_automatic_block_and_stable_queue(tmp_path):
     folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp'
-    rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n');original=rules.read_bytes()
+    rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n', encoding="utf-8");original=rules.read_bytes()
     with TestClient(create_app(folder/'Project.cfg')) as client,sync_playwright() as pw:
         browser=launch(pw)
         try:

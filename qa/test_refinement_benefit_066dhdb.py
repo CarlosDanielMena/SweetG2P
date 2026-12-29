@@ -7,8 +7,8 @@ from rra_support import launch,boot,open_rra,_bridge
 
 def reassignment_fixture(tmp_path):
     _,folder,_=fixture(tmp_path)
-    (folder/'Corpus.cps').write_text('casa\tk a s a\nmcas\tm k a s\n')
-    (folder/'G2P_Rules.rlp').write_text('ca -> k a / [ _ s\nca -> k a\ns -> s\nm -> m\na -> a\n')
+    (folder/'Corpus.cps').write_text('casa\tk a s a\nmcas\tm k a s\n', encoding="utf-8")
+    (folder/'G2P_Rules.rlp').write_text('ca -> k a / [ _ s\nca -> k a\ns -> s\nm -> m\na -> a\n', encoding="utf-8")
     return folder
 
 
@@ -32,7 +32,7 @@ def test_preserve_neutral_new_segmentation_and_gain(tmp_path):
     _,folder,w=fixture(tmp_path);r=w.refine_rules(search={'strategy':'generalization'},compatible_block=True)
     c=r['candidates'][0];assert c['safe'] and c['neutral'] and c['new_mapping_words']==1 and c['reassigned_application_sites']==0
     assert r['compatible_block']['count']==1
-    (folder/'G2P_Rules.rlp').write_text((folder/'G2P_Rules.rlp').read_text().replace('c -> k','c -> s'))
+    (folder/'G2P_Rules.rlp').write_text((folder/'G2P_Rules.rlp').read_text(encoding="utf-8").replace('c -> k','c -> s'), encoding="utf-8")
     r=w.refine_rules(search={'strategy':'generalization'},compatible_block=True)
     assert r['candidates'][0]['gain']==1 and r['compatible_block']['count']==1
 

@@ -44,7 +44,7 @@ def test_preview_copy_apply_and_stale_token(tmp_path):
 
 
 def test_joint_evaluation_and_risk(tmp_path):
-    folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp';rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n')
+    folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp';rules.write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n', encoding="utf-8")
     with TestClient(create_app(folder/'Project.cfg')) as c:
         original=rules.read_bytes()
         r=c.post('/api/rules/refine',json={}).json()
@@ -65,8 +65,8 @@ def test_joint_evaluation_and_risk(tmp_path):
 
 
 def test_interaction_not_additive(tmp_path):
-    folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp';rules.write_text('c -> k\ns -> s\nm -> m\na -> a\ne -> e\n')
-    (folder/'Corpus.cps').write_text('casa\tk a s a\nmeme\tm e m e\n')
+    folder=project(tmp_path)/'project';rules=folder/'G2P_Rules.rlp';rules.write_text('c -> k\ns -> s\nm -> m\na -> a\ne -> e\n', encoding="utf-8")
+    (folder/'Corpus.cps').write_text('casa\tk a s a\nmeme\tm e m e\n', encoding="utf-8")
     with TestClient(create_app(folder/'Project.cfg')) as c:
         r=c.post('/api/rules/refine',json={}).json()
         # Individually either change spoils the same word. Joint regression is one, not two.

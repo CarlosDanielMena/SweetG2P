@@ -11,7 +11,7 @@ from rra_support import launch,boot,open_rra,_bridge,close_snapshot
 
 def make_correction(tmp_path):
     folder=project(tmp_path)/'project'
-    (folder/'G2P_Rules.rlp').write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n')
+    (folder/'G2P_Rules.rlp').write_text('c -> s\ns -> s\nm -> s\na -> a\ne -> e\n', encoding="utf-8")
     return folder
 
 
@@ -80,7 +80,7 @@ def test_integrated_progress_and_cancellation(tmp_path):
 def test_empty_block(tmp_path):
     from sweetg2p.server import Workspace
     folder=make_correction(tmp_path)
-    (folder/'G2P_Rules.rlp').write_text('c -> k\ns -> s\nm -> m\na -> a\ne -> e\n')
+    (folder/'G2P_Rules.rlp').write_text('c -> k\ns -> s\nm -> m\na -> a\ne -> e\n', encoding="utf-8")
     w=Workspace(folder/'Project.cfg');before=w.unused_input_hashes();r=w.refine_rules(search={'mode':'standard'},compatible_block=True)
     assert r['compatible_block']['count']==0 and not r['compatible_block'].get('proposed_source')
     assert before==w.unused_input_hashes()

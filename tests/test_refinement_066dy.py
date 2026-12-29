@@ -26,7 +26,7 @@ def workspace(root, source=SOURCE, words='aa\ta\nab\tb b\n'):
     for f in ['Corpus.cfg','EM.cfg','G2P.cfg','Lexical_Exceptions.lst']:
         (folder/f).touch()
     for f in ['Phonemes.phn','Graphemes.grp']:
-        (folder/f).write_text('a\nb\nc\n')
+        (folder/f).write_text('a\nb\nc\n', encoding="utf-8")
     (folder/'Corpus.cps').write_text(words,encoding='utf8')
     (folder/'G2P_Rules.rlp').write_text(source,encoding='utf8')
     return server.Workspace(folder/'Project.cfg')

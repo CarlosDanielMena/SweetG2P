@@ -40,11 +40,11 @@ class MaintenanceTest(unittest.TestCase):
         self.folder=Path(temp.name)/'project'
         self.folder.mkdir()
         for name in ('Lexical_Exceptions.lst','G2P.cfg','EM.cfg','Corpus.cfg'):
-            (self.folder/name).write_text('')
+            (self.folder/name).write_text('', encoding="utf-8")
         for name in ('Graphemes.grp','Phonemes.phn'):
-            (self.folder/name).write_text('\n'.join('abcdefghijklmnopqrstuvwxyz'))
+            (self.folder/name).write_text('\n'.join('abcdefghijklmnopqrstuvwxyz'), encoding="utf-8")
         config=self.folder/'Project.cfg'
-        config.write_text(CFG)
+        config.write_text(CFG, encoding="utf-8")
         self.w=Workspace(config)
         self.rules=self.folder/'G2P_Rules.rlp'
         self.gold=self.folder/'Corpus.cps'
@@ -53,15 +53,15 @@ class MaintenanceTest(unittest.TestCase):
         self.addCleanup(env.stop)
 
     def fixture(self,rules,gold):
-        self.rules.write_text(rules)
-        self.gold.write_text(gold)
+        self.rules.write_text(rules, encoding="utf-8")
+        self.gold.write_text(gold, encoding="utf-8")
 
     def run_case(self,strategy='simplify',**kw):
         saved=self.w.unused_input_hashes()
         r=self.w.maintain_rules(search=MaintenanceRequest(strategy=strategy,**kw).model_dump())
         self.assertEqual(saved,self.w.unused_input_hashes())
         if strategy=='simplify' and r['steps']:
-            a,b=[self.w._fresh_engine(s)[0] for s in [self.rules.read_text(),r['proposed_source']]]
+            a,b=[self.w._fresh_engine(s)[0] for s in [self.rules.read_text(encoding="utf-8"),r['proposed_source']]]
             self.assertLess(len(b.mapping_rules),len(a.mapping_rules))
             for w,_,_ in read_words(self.gold,None):
                 self.assertEqual(signature(a.transcribe(w)),signature(b.transcribe(w)))
@@ -87,7 +87,7 @@ class MaintenanceTest(unittest.TestCase):
         self.fixture('c -> k\nc -> s / _ a\na -> a\n','ca\tk a\nco\tk o\no\to\n')
         r=self.run_case()
         self.assertEqual(r['after']['incorrect'],1)
-        self.assertIn('c -> s / _ a',r['proposed_source'] or self.rules.read_text())
+        self.assertIn('c -> s / _ a',r['proposed_source'] or self.rules.read_text(encoding="utf-8"))
 
     def test_unused_and_redundant_annotations(self):
         self.fixture('x -> x # note\nc -> k\nc -> k / _ a\na -> a\no -> o\n','ca\tk a\nco\tk o\n')
@@ -129,7 +129,7 @@ class MaintenanceTest(unittest.TestCase):
             self.assertEqual(alt['impact']['adverse'],1)
             self.assertEqual(alt['after']['conflicts'],0)
             self.assertEqual(alt['proposed_source'].count('# RSMA: Conflicting rule'),1)
-        self.rules.write_text(CONFLICT+'# changed\n')
+        self.rules.write_text(CONFLICT+'# changed\n', encoding="utf-8")
         with self.assertRaises(HTTPException):self.run_case('conflict',**args)
 
     def test_forbidden_transitions_and_risk_overlap(self):

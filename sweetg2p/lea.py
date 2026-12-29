@@ -341,7 +341,7 @@ def _recover(w):
     root=journal(w)
     pending=root/'pending.json'
     if not pending.exists():return
-    record=json.loads(pending.read_text())
+    record=json.loads(pending.read_text(encoding="utf-8"))
     originals={}
     for key in ('rules','exceptions'):
         path=w.locate(key)
