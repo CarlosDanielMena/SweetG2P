@@ -2313,7 +2313,7 @@
     return rows;
   }
   function wordPlayground() {
-    return `<div class="detail-card"><div class="overline">Quick G2P · Rule-only mode</div><div class="toolbar-inline" style="margin-top:8px;margin-bottom:0"><span class="quick-g2p-field"><input id="tryWord" class="field quick-g2p-input" placeholder="Type any word…" aria-label="Word to transcribe" autocomplete="off"><button id="tryWordClear" class="quick-g2p-clear" type="button" aria-label="Clear Quick G2P word" title="Clear word" hidden>×</button></span><button id="tryWordButton" class="mini-btn">Transcribe</button></div><div id="tryWordResult"></div></div>`;
+    return `<div class="detail-card"><div class="overline">Quick G2P · Rule-only mode</div><div class="toolbar-inline" style="margin-top:8px;margin-bottom:0"><span class="quick-g2p-field"><input id="tryWord" class="field quick-g2p-input" placeholder="Type any word…" aria-label="Word to transcribe" autocomplete="off"><button id="tryWordClear" class="quick-g2p-clear" type="button" aria-label="Clear Quick G2P word" title="Clear word" hidden>×</button></span><button id="tryWordButton" class="mini-btn">Transcribe</button></div><div id="tryWordResult" role="status" aria-live="polite"></div></div>`;
   }
   function bindWordPlayground() {
     const input=$('tryWord'), button=$('tryWordButton'), output=$('tryWordResult'), clear=$('tryWordClear');
@@ -2344,7 +2344,13 @@
         if(!response.valid){output.innerHTML=`<div class="impact danger-text">${escape(response.diagnostics?.[0]?.message||'Invalid rules')}</div>`;return;}
         const r=response.result;
         output.innerHTML=`<div class="code-line"><b>${escape(r.word)}</b> → ${escape(r.phonemes.join(' ')||'—')} <span class="status-pill ${escape(r.status)}">${escape(r.status)}</span></div>`;
-      }catch(err){if(current())toast(err.message,true);}
+      }catch(err){
+        if(!current())return;
+        const message=document.createElement('div');
+        message.className='impact danger-text';
+        message.textContent=err.message;
+        output.replaceChildren(message);
+      }
     };
     button.addEventListener('click',submit);
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});

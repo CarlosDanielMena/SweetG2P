@@ -59,3 +59,48 @@ def test_menu_entry(tmp_path,monkeypatch):
 def test_module_launch(tmp_path):
 	r=subprocess.run([sys.executable,'-m','sweetg2p','--version'],capture_output=True,text=True)
 	assert r.returncode==0 and __version__ in r.stdout
+
+
+@pytest.mark.parametrize('key,filename,symbol', [
+	('graphemes', 'Graphemes.grp', 'grapheme'),
+	('phonemes', 'Phonemes.phn', 'phoneme'),
+])
+@pytest.mark.parametrize('empty', ['', '\ufeff  # inventory only\n\n'])
+def test_quick_g2p_inventory_recovery(key, filename, symbol, empty):
+	app = create_app()
+	with TestClient(app) as client:
+		w = app.state.workspace
+		saved = {'graphemes': 'a\nc\no\n', 'phonemes': 'a\nk\no\n',
+		         'rules': 'a -> a\nc -> k\no -> o\n'}
+		for kind, content in saved.items():
+			w.locate(kind).write_text(content, encoding='utf-8')
+		def transcribe():
+			return client.post('/api/transcribe', json={'word': 'cacao'})
+		assert transcribe().json()['result']['status'] == 'OK'
+		w.locate(key).write_text(empty, encoding='utf-8')
+		before = w.unused_input_hashes()
+		r = transcribe()
+		assert r.status_code == 422
+		assert r.json()['detail'] == f'{filename} is empty. Add one {symbol} per line, save the file and try again.'
+		assert before == w.unused_input_hashes()
+		w.locate(key).write_text(saved[key], encoding='utf-8')
+		r = transcribe()
+		assert r.status_code == 200
+		assert r.json()['result']['phonemes'] == ['k', 'a', 'k', 'a', 'o']
+
+
+def test_quick_g2p_blank_project_and_invalid_rules():
+	app = create_app()
+	with TestClient(app) as client:
+		w = app.state.workspace
+		def transcribe():
+			return client.post('/api/transcribe', json={'word': 'cacao'})
+		r = transcribe()
+		assert r.status_code == 422 and 'Graphemes.grp' in r.json()['detail']
+		w.locate('graphemes').write_text('a\nc\no\n', encoding='utf-8')
+		r = transcribe()
+		assert r.status_code == 422 and 'Phonemes.phn' in r.json()['detail']
+		w.locate('phonemes').write_text('a\nk\no\n', encoding='utf-8')
+		w.locate('rules').write_text('c -> z\n', encoding='utf-8')
+		r = transcribe()
+		assert r.status_code == 200 and not r.json()['valid'] and r.json()['diagnostics']

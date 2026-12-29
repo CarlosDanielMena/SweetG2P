@@ -3986,7 +3986,23 @@ def create_app(project_file: Path | str | None = None):
         with workspace.lock:
             if any(ch.isspace() for ch in data.word):
                 raise HTTPException(422, 'Enter a single word without spaces.')
-            engine, diagnostics = workspace._fresh_engine(workspace.locate('rules').read_text(encoding='utf-8-sig'))
+            try:
+                source = workspace.locate('rules').read_text(encoding='utf-8-sig')
+                engine, diagnostics = workspace._fresh_engine(source)
+            except ConfigurationError as exc:
+                # read_inventory labels inventories by type even after a file rename.
+                for label, key, symbol in (('Graphemes.grp', 'graphemes', 'grapheme'),
+                                           ('Phonemes.phn', 'phonemes', 'phoneme')):
+                    if str(exc).startswith(f'{label} is empty:'):
+                        name = workspace.locate(key).name
+                        raise HTTPException(
+                            422, f'{name} is empty. Add one {symbol} per line, save the file and try again.'
+                        ) from exc
+                raise friendly_exception(exc) from exc
+            except UnicodeDecodeError as exc:
+                raise HTTPException(422, 'Check that the project files are saved as UTF-8.') from exc
+            except OSError as exc:
+                raise HTTPException(400, 'Cannot read the project files. Check their locations and permissions.') from exc
             if engine is None:
                 return {'valid': False, 'diagnostics': diagnostics}
             result = engine.transcribe(data.word)
